@@ -1,10 +1,10 @@
 import { handleContext } from "../src/tools/kumaContextTool.js";
 
 describe("Kuma Context Actions (Map & Impact)", () => {
-  it("executes action: 'map' and returns repository workspace map", async () => {
+  it("executes action: 'map' and returns repository map", async () => {
     const res = await handleContext({ action: "map" });
-    expect(res).toContain("Workspace Repository Map");
-    expect(res).toContain("@kuma/studio");
+    expect(res).toContain("Repository Map");
+    expect(res).toContain("kuma");
   });
 
   it("executes action: 'impact' and returns blast radius analysis", async () => {
@@ -13,10 +13,10 @@ describe("Kuma Context Actions (Map & Impact)", () => {
     expect(res).toContain("Risk Level");
   });
 
-  it("executes action: 'init' and includes workspace summary when present", async () => {
+  it("executes action: 'init' and returns the lean project brief", async () => {
     const res = await handleContext({ action: "init" });
-    expect(res).toContain("Workspace");
-    expect(res).toContain("@kuma/studio");
+    expect(res).toContain("Kuma");
+    expect(res).toContain("Session focus");
   });
 
   it("executes action: 'research' and reports task budget (heavy steps skipped for trivial tasks)", async () => {

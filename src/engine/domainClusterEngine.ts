@@ -10,7 +10,7 @@
 //   - 'configures' : sets up environment, settings, or state
 //
 // Stored as 'feature_domain' nodes in SQLite knowledge graph,
-// instantly queryable via kuma_context({ action: 'cluster' })
+// instantly queryable via kuma({ action: 'recall', query: '<subsystem>' })
 // and visually explored in Kuma Studio.
 // ============================================================
 
@@ -68,7 +68,7 @@ export async function buildSubsystemClusters(): Promise<ClusterEngineResult> {
       clusters: [],
       subsystemCount: 0,
       totalFiles: 0,
-      formattedOutput: "ℹ️ No files indexed in knowledge graph. Run `kuma_context({ action: 'research' })` first.",
+      formattedOutput: "ℹ️ No files indexed in knowledge graph. Run `kuma({ action: 'impact' })` first.",
     };
   }
 
@@ -493,7 +493,7 @@ function formatClusterReport(clusters: SubsystemCluster[], totalFiles: number): 
     lines.push("");
   });
 
-  lines.push("💡 *Navigation Tip:* Use `kuma_context({ action: 'research', scope: '<cluster_key>' })` to inspect files inside any cluster.");
+  lines.push("💡 *Navigation Tip:* Use `kuma({ action: 'impact', scope: '<cluster_key>' })` to inspect files inside any cluster.");
   lines.push("   Or explore visually in Kuma Studio (`kuma studio`) under 'Domains & Architecture'.");
 
   return lines.join("\n");

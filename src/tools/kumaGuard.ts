@@ -165,7 +165,7 @@ export async function handleKumaGuard(params: GuardParams): Promise<string> {
         severity: "high",
         pattern: "no-recordings-critical",
         message: `🚫 BLOCKING: ${stats.toolCallCount} tool calls with 0 knowledge recordings. You are wasting future sessions by not recording.`,
-        suggestion: "STOP. Record now:\n- kuma_memory({ action: 'research_save', scope: '<file>' }) after reading files\n- kuma_memory({ action: 'gotcha', scope: '<file>', content: '<bug>' }) when finding bugs\n- kuma_memory({ action: 'arch_flow', content: 'domain: <X> | hops: <file1> → <file2>' }) when tracing flows",
+        suggestion: "STOP. Record now:\n- kuma({ action: 'remember', kind: 'research', scope: '<file>' }) after reading files\n- kuma({ action: 'remember', kind: 'gotcha', scope: '<file>', content: '<bug>' }) when finding bugs\n- kuma({ action: 'remember', kind: 'research', content: 'domain: <X> | hops: <file1> → <file2>' }) when tracing flows",
       });
     }
     // WARNING: 5+ tool calls with 0 recordings = medium warning
@@ -183,7 +183,7 @@ export async function handleKumaGuard(params: GuardParams): Promise<string> {
         severity: "low",
         pattern: "read-without-record",
         message: `${readCalls} file reads but 0 research_save calls. Reading without recording = wasted context.`,
-        suggestion: "After reading unfamiliar files: kuma_memory({ action: 'research_save', scope: '<file>' })",
+        suggestion: "After reading unfamiliar files: kuma({ action: 'remember', kind: 'research', scope: '<file>' })",
       });
     }
     // GOOD: Agent is recording
@@ -200,7 +200,7 @@ export async function handleKumaGuard(params: GuardParams): Promise<string> {
         severity: "medium",
         pattern: "error-without-gotcha",
         message: `${errorCalls} error encounters but 0 gotchas recorded. Errors = future gotchas.`,
-        suggestion: "Record gotchas for bugs you encounter:\nkuma_memory({ action: 'gotcha', scope: '<file>', content: '<what went wrong>', status: 'high' })",
+        suggestion: "Record gotchas for bugs you encounter:\nkuma({ action: 'remember', kind: 'gotcha', scope: '<file>', content: '<what went wrong>', status: 'high' })",
       });
     }
 
@@ -210,7 +210,7 @@ export async function handleKumaGuard(params: GuardParams): Promise<string> {
         severity: "low",
         pattern: "trace-without-arch-flow",
         message: `${readCalls} file reads (possible flow tracing) but 0 arch_flows recorded. Flow knowledge dissipates fast.`,
-        suggestion: "After tracing a flow, record it:\nkuma_memory({ action: 'arch_flow', content: 'domain: <Name> | hops: <file1> → <file2> → <file3>' })",
+        suggestion: "After tracing a flow, record it:\nkuma({ action: 'remember', kind: 'research', content: 'domain: <Name> | hops: <file1> → <file2> → <file3>' })",
       });
     }
 
@@ -220,7 +220,7 @@ export async function handleKumaGuard(params: GuardParams): Promise<string> {
         severity: "low",
         pattern: "explore-without-arch_flow",
         message: `${readCalls} file reads but 0 arch_flows recorded. Consider recording the flow with arch_flow.`,
-        suggestion: "After tracing a flow, record it:\nkuma_memory({ action: 'arch_flow', content: 'domain: <Name> | hops: <file1> → <file2> → <file3>' })",
+        suggestion: "After tracing a flow, record it:\nkuma({ action: 'remember', kind: 'research', content: 'domain: <Name> | hops: <file1> → <file2> → <file3>' })",
       });
     }
   }

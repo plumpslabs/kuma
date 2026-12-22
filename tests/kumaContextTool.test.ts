@@ -14,7 +14,7 @@ describe("kumaContextTool — Subsystem Clustering & Context Actions", () => {
 
   it("handles action: 'map' returning package boundaries", async () => {
     const res = await handleContext({ action: "map" });
-    expect(res).toContain("Workspace Repository Map");
+    expect(res).toContain("Repository Map");
   });
 
   it("handles aliases for cluster action e.g. 'subsystems'", async () => {

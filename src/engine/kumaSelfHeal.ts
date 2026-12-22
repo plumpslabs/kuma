@@ -205,7 +205,7 @@ export function formatGotchaStalenessReport(stale: Awaited<ReturnType<typeof ver
   if (stale.length > 5) lines.push(`  ... and ${stale.length - 5} more`);
 
   lines.push("");
-  lines.push("💡 Use `kuma_memory({ action: 'delete_node', target: '<gotchaId>' })` to remove obsolete gotchas.");
+  lines.push("💡 Use `kuma({ action: 'remember', kind: 'gotcha', target: '<gotchaId>', status: 'resolved' })` to remove obsolete gotchas.");
 
   return lines.join("\n");
 }

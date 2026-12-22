@@ -40,7 +40,7 @@ describe("Multi-Provider Agent Compliance & Init", () => {
 
     const geminiContent = fs.readFileSync(path.join(tmpDir, "GEMINI.md"), "utf-8");
     expect(geminiContent).toContain("Kuma MCP");
-    expect(geminiContent).toContain("kuma_context");
+    expect(geminiContent).toContain(".kuma/init.md");
   });
 
   test("opencode init generates AGENTS.md, plugin, and skills", () => {
@@ -72,8 +72,8 @@ describe("Multi-Provider Agent Compliance & Init", () => {
     expect(pluginContent).not.toContain("effect:");
 
     const agentsContent = fs.readFileSync(path.join(tmpDir, "AGENTS.md"), "utf-8");
-    expect(agentsContent).toContain("kuma_kuma_context");
-    expect(agentsContent).toContain("kuma_context");
+    expect(agentsContent).toContain("kuma_kuma");
+    expect(agentsContent).toContain("kuma_safety");
   });
 
   test("cursor init generates native hooks.json (afterFileEdit + beforeShellExecution)", () => {

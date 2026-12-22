@@ -100,7 +100,7 @@ export async function preCheck(
     const researchCount = (db.exec("SELECT COUNT(*) as c FROM research_cache")[0]?.values[0][0] as number) ?? 0;
     const action = (params.action as string) || "";
     if (researchCount === 0 && (action === "edit" || action === "impact" || action === "navigate")) {
-      messages.push("💡 No research cached — run kuma_context({ action: 'research', scope: '...' }) first");
+      messages.push("💡 No research cached — run kuma({ action: 'impact', scope: '...' }) first");
       if (highestRisk === "low") highestRisk = "medium";
     }
   } catch {}
@@ -110,7 +110,7 @@ export async function preCheck(
     const summary = sessionMemory.getSummary();
     const goal = summary.currentGoal as string;
     if (!goal) {
-      messages.push("💡 No goal set — kuma_context({ action: 'init' }) sets one automatically");
+      messages.push("💡 No goal set — kuma({ action: 'recall' }) sets one automatically");
     }
   } catch {} 
 

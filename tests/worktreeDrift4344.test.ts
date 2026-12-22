@@ -70,7 +70,7 @@ describe("issue #44 actionable drift report", () => {
     });
     expect(item.id).toBe("research_cache#7");
     expect(item.reason).toContain("hash mismatch");
-    expect(item.action).toContain("research");
+    expect(item.action).toContain("kuma({ action: 'impact'");
   });
 
   test("missing record → gone reason", () => {

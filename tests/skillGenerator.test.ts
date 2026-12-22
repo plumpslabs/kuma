@@ -34,14 +34,13 @@ describe("skillGenerator XML delimiters", () => {
     });
   }
 
-  test("opencode skill uses kuma_kuma_* prefix inside XML sections", () => {
+  test("opencode skill namespaces the V3 kernel tools", () => {
     const skill = generateSkill("opencode");
-    // The tool calls inside <kuma_obedience> must be prefixed, not bare.
-    const obedience = skill.match(/<kuma_obedience>([\s\S]*?)<\/kuma_obedience>/)?.[1] ?? "";
-    expect(obedience).toContain("kuma_kuma_context");
-    // No BARE (unprefixed) kuma_context(...) call may appear.
-    const bareCalls = obedience.match(/(?<![a-zA-Z_])kuma_context\(/g) ?? [];
-    expect(bareCalls).toHaveLength(0);
+    expect(skill).toContain("kuma_kuma");
+    expect(skill).toContain("kuma_kuma_safety");
+    // Legacy three-tool surface must be gone.
+    expect(skill).not.toContain("kuma_context");
+    expect(skill).not.toContain("kuma_memory");
   });
 
   test("all skills reference .kuma/init.md as the source of truth", () => {

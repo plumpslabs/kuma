@@ -69,7 +69,7 @@ async function handleTestOutcome(params: MemoryParams): Promise<string> {
   if (!changedRaw.trim()) {
     return (
       "❌ **Test outcome NOT saved** — missing `scope` (changed file(s), comma-separated).\n" +
-      "✅ Use: kuma_memory({ action: \"test_outcome\", scope: \"<changed files>\", content: \"<failed tests, empty when green>\" })\n" +
+      "ℹ️ Test outcomes are normally recorded by the post-edit learning loop; no agent action is required.\n" +
       "Future impact queries rank history-backed tests first (🔥) and flaky ones last."
     );
   }
@@ -92,7 +92,7 @@ async function handleDecision(params: MemoryParams): Promise<string> {
   const title = params.title || params.content || (params.target ? `Decision regarding ${params.target}` : (params.scope ? `Decision for ${params.scope}` : ""));
   const rationale = params.rationale || params.description || (params.content && params.content !== title ? params.content : "");
 
-  if (!title) return "⚠️ `title` is required (or provide `content`/`target`). Use: kuma_memory({ action: 'decision', title: '...', rationale: '...' })";
+  if (!title) return "⚠️ `title` is required (or provide `content`/`target`). Use: kuma({ action: 'remember', kind: 'decision', title: '...', rationale: '...' })";
   if (!rationale) return "⚠️ `rationale` is required (or provide `content`/`description`). Why did you choose this option?";
 
   const result = await recordDecision({
@@ -188,6 +188,35 @@ async function handleSearch(params: MemoryParams): Promise<string> {
   } catch {}
 
   const lines: string[] = [`🔍 **Search Results** — "${query}"\n━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`];
+
+  // Gotchas live in their own table and are not always graph nodes, so a
+  // graph-only search can miss a gotcha recorded seconds ago. Query the
+  // memory table directly first.
+  try {
+    const { getDb } = await import("../engine/kumaDb.js");
+    const db = await getDb();
+    const like = `%${query}%`;
+    const stmt = db.prepare(
+      `SELECT file_path, description, severity, status FROM known_gotchas
+       WHERE (description LIKE ? OR file_path LIKE ?)
+         AND status IN ('candidate','active','verified')
+       ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END
+       LIMIT ${Math.min(limit, 10)}`,
+    );
+    stmt.bind([like, like]);
+    const found: string[] = [];
+    while (stmt.step()) {
+      const r = stmt.getAsObject() as { file_path: string; description: string; severity: string; status: string };
+      found.push(`  • [${r.severity}] ${r.file_path} — ${r.description}`);
+    }
+    stmt.free();
+    if (found.length > 0) {
+      lines.push(`**Gotchas** (${found.length}):`);
+      lines.push(...found);
+      lines.push("");
+    }
+  } catch { /* non-critical */ }
+
   if (memResults.length > 0) {
     lines.push(`**Session Memory** (${memResults.length}):`);
     for (const r of memResults.slice(0, 5)) lines.push(`  • ${r.content.substring(0, 120)}`);
@@ -352,10 +381,10 @@ async function handleGotchaAction(params: MemoryParams): Promise<string> {
   if (scope || params.title || params.status || params.trigger_command || params.description) {
     return (
       "❌ **Gotcha NOT saved** — missing `content` (bug description).\n" +
-      "✅ Use: kuma_memory({ action: \"gotcha\", scope: \"<file_path>\", content: \"<what went wrong>\", status: \"high\" })\n" +
-      "- `scope` — file path where the bug was found\n" +
+      "✅ Use: kuma({ action: \"remember\", kind: \"gotcha\", target: \"<file_path>\", content: \"<what went wrong>\", severity: \"high\" })\n" +
+      "- `target` — file path where the bug was found\n" +
       "- `content` — bug description (required to save)\n" +
-      "- `status` — low | medium | high | critical (or 'resolved' to mark fixed)"
+      "- `severity` — low | medium | high | critical (or `status: 'resolved'` to mark fixed)"
     );
   }
 

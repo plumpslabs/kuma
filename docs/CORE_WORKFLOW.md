@@ -13,7 +13,7 @@
 - **Memory is recorded only when it pays back.** Gotchas, decisions, and
   architecture flows — not every symbol or edge.
 - **Inject before edit, not on demand.** The hooks deliver context with zero
-  extra agent steps. On-demand tools (`history`, `flow`) are fallbacks.
+  extra agent steps. On-demand tools (`recall`, `impact`) are fallbacks.
 - **No gimmicks.** Anything a native tool (grep/glob) does faster was removed.
 
 ---
@@ -41,23 +41,22 @@ Kuma stores all context locally in `.kuma/`:
 - **Hooks are NOT stored under `.kuma/`** — they are registered in
   `.claude/settings.json` (PreToolUse) as `kuma hook pre-edit` / `pre-bash`.
 - **`policy.yml` is optional** — only read if you create it. It's enforced by
-  `guard`/`check` via the safety proxy.
+  the guard that runs in the pre-edit hook.
 - **`checkpoints/` is created on demand** by `kuma_safety({ action: "checkpoint" })`
   — each snapshot is `<label>/` containing a copy of `kuma.db` + `files/` +
-  `manifest.json`.
+  `manifest.json`. Snapshots are pruned (keep 10 on create, 5 in maintenance).
 
 ---
 
-## 3. Tools & Actions (15 core actions, 0 gimmicks)
+## 3. Tools & Actions (2 tools, 5 actions, 0 gimmicks)
 
-### `kuma_context` — understand before you change
-`init` · `research` · `history` · `flow` · `map` · `impact`
+### `kuma` — memory & context
+`recall` · `remember` · `impact`
 
-### `kuma_memory` — record what pays back
-`gotcha` · `decision` · `arch_flow` · `research_save`
+### `kuma_safety` — snapshots
+`checkpoint` · `restore`
 
-### `kuma_safety` — when risky
-`guard` · `verify` · `checkpoint` · `rollback_label`
+Everything else runs automatically in hooks or internally.
 
 ---
 
@@ -66,7 +65,7 @@ Kuma stores all context locally in `.kuma/`:
 ```
 START SESSION
   │
-  1. init                    ← lean brief + session restore (<500 tokens)
+  1. session-start hook       ← lean brief + session restore (<500 tokens)
   │
   DURING EDITS (auto — zero effort)
   ├─ pre-edit / pre-bash hooks  ← inject gotchas + decisions + history
@@ -74,25 +73,25 @@ START SESSION
   │    • dedupe: same file not re-injected within 15 min
   │    • budget: max ~400 tokens per inject
   │    • loop capture: 4+ edits/30 min → low-severity auto-gotcha
-  │    • verify hint: suggests kuma_safety verify after editing gotcha'd files
+  │    • guard: anti-patterns, drift, scope, loops
   │
-  WHEN DISCOVERING
-  ├─ gotcha   ← bug/quirk found? record immediately
-  ├─ decision ← chose between options? preserve rationale
-  ├─ arch_flow← traced a complete flow? (max 5 core files)
-  ├─ research_save ← explored an area? cache the findings
+  WHEN DISCOVERING (agent calls)
+  ├─ remember kind gotcha   ← bug/quirk found
+  ├─ remember kind decision ← chose between options
+  ├─ remember kind research ← explored an area
+  ├─ recall                 ← need more than the injected context
+  └─ impact                 ← blast radius before touching shared code
   │
   AFTER WORK
-  └─ verify   ← scoped tests + AST validation
+  └─ post-commit hook ← incremental map sync + brief refresh
 ```
 
 ---
 
 ## 5. North Star Metric
 
-> **"Shadow memory saved X minutes"** — derived from injection count × estimated
-> re-research time per injection. Visible in the Studio dashboard (humans only;
-> agents never call the Studio).
+> **"Shadow memory saved X minutes"** — injection count × estimated
+> re-research time per injection, visible via `kuma status`.
 
 The system is working when an agent edits a fragile file it has **never seen
 before** and the gotchas are already there — no manual `history` call needed.

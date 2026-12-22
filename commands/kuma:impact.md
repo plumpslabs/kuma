@@ -1,16 +1,12 @@
 ---
-description: "💥 Kuma Impact — Calculate blast radius, affected consumers, and safety risk score"
+description: "💥 Kuma Impact — blast radius before touching shared code"
 ---
 # /kuma:impact
 
-Evaluate blast radius before modifying high-leverage files or shared packages.
+Trace consumers, affected tests and risk before modifying a file or package.
 
 ```javascript
-kuma_context({ action: "impact", target: "[file or package path]" })
+kuma({ action: "impact", target: "[file or package]" })
 ```
 
-**What it returns:**
-- Direct and transitive consumers
-- Downstream affected packages in monorepos
-- Mapped test suites to run
-- Safety risk level (`low`, `medium`, `high`, `critical`)
+**Returns:** direct and transitive consumers, affected tests, risk level and a recommended scoped test command. Kuma does not run the tests.

@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -ne 1 ]; then
   echo "Usage: $0 <new-version>"
-  echo "Example: $0 2.3.0"
+  echo "Example: $0 3.0.1"
   exit 1
 fi
 
@@ -19,19 +19,20 @@ p.version = '$NEW_VER';
 require('fs').writeFileSync('./package.json', JSON.stringify(p, null, 2) + '\n');
 "
 
-# plugin.json
-if [ -f "./plugin.json" ]; then
+# Plugin manifests (keep them in sync)
+for PJ in ./plugin.json ./.claude-plugin/plugin.json; do
+  [ -f "$PJ" ] || continue
   node -e "
-  const p = require('./plugin.json');
+  const fs = require('fs');
+  const p = JSON.parse(fs.readFileSync(process.argv[1], 'utf-8'));
   p.version = '$NEW_VER';
-  require('fs').writeFileSync('./plugin.json', JSON.stringify(p, null, 2) + '\n');
-  "
+  fs.writeFileSync(process.argv[1], JSON.stringify(p, null, 2) + '\n');
+  " "$PJ"
+done
+
+# docs/index.html (only if it carries the version string)
+if [ -f docs/index.html ]; then
+  sed -i '' "s|v$CURRENT_VER|v$NEW_VER|g" docs/index.html
 fi
 
-# docs/index.html
-sed -i '' "s|v$CURRENT_VER|v$NEW_VER|g" docs/index.html
-
-echo "✅ Version bumped to v$NEW_VER in:"
-echo "   - package.json"
-echo "   - plugin.json"
-echo "   - docs/index.html"
+echo "✅ Version bumped to v$NEW_VER in package.json, plugin manifests and docs/index.html"

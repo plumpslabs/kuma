@@ -175,10 +175,10 @@ async function handleVerify(params: SafetyParams): Promise<string> {
     `Please run your project's native test runner directly in your shell (e.g. \`npm test\`, \`pnpm test\`, \`pytest\`, \`cargo test\`).`,
     "",
     `💡 Use Kuma for:`,
-    `- Codebase Topology & AST Search: kuma_context({ action: "research", scope: "..." })`,
-    `- Blast Radius & Impact Analysis: kuma_context({ action: "impact", target: "..." })`,
-    `- Monorepo Map & Package Boundaries: kuma_context({ action: "map" })`,
-    `- Living Memory & Decision History: kuma_context({ action: "history", target: "..." })`,
+    `- Codebase Topology & AST Search: kuma({ action: "impact", scope: "..." })`,
+    `- Blast Radius & Impact Analysis: kuma({ action: "impact", target: "..." })`,
+    `- Monorepo Map & Package Boundaries: kuma({ action: "impact" })`,
+    `- Living Memory & Decision History: kuma({ action: "recall", target: "..." })`,
     `- Safety Guard & Rollback Checkpoints: kuma_safety({ action: "guard" })`,
   ].join("\n");
 }

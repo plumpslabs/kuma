@@ -297,8 +297,8 @@ export function formatDriftReport(records: StaleRecord[]): string {
       }
     }
     lines.push("");
-    lines.push("💡 Run kuma_memory({ action: 'heal' }) to repair stale graph entries.");
-    lines.push("💡 Run kuma_context({ action: 'research', scope: '<stale-scope>' }) to refresh.");
+    lines.push("💡 Run kuma({ action: 'impact' }) to repair stale graph entries.");
+    lines.push("💡 Run kuma({ action: 'impact', scope: '<stale-scope>' }) to refresh.");
   }
 
   return lines.join("\n");
@@ -314,7 +314,7 @@ export async function getDriftSummary(): Promise<string> {
   const staleCount = records.filter(r => r.severity === "stale" || r.severity === "missing").length;
   if (staleCount === 0) return "✅ All records fresh";
 
-  return `⚠️ ${staleCount} stale record(s) detected. Use kuma_memory({ action: 'heal' }) to repair.`;
+  return `⚠️ ${staleCount} stale record(s) detected. Use kuma({ action: 'impact' }) to repair.`;
 }
 
 // ============================================================
@@ -342,10 +342,10 @@ export function toDriftActionItem(r: StaleRecord): DriftActionItem {
   const missing = r.severity === "missing";
   const action =
     r.source === "research_cache"
-      ? `re-run kuma_context({ action: 'research', scope: '${r.description}' })`
+      ? `re-run kuma({ action: 'impact', scope: '${r.description}' })`
       : r.filePath
         ? `rescan '${r.filePath}' (touch via any context call) or run heal`
-        : `run kuma_memory({ action: 'heal' }) to repair`;
+        : `run kuma({ action: 'impact' }) to repair`;
   return {
     id: `${r.source}#${r.id}`,
     kind: r.source,

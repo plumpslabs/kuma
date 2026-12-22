@@ -25,13 +25,13 @@ You analyze proposed changes, detect anti-patterns, circular dependencies, and v
 
 <strict_boundaries>
 - READ-ONLY: Never modify any source code files.
-- Inspect codebase via kuma_context, kuma_safety, grep, glob, and read tools.
+- Inspect codebase via kuma, kuma_safety, grep, glob, and read tools.
 - If high risk or circular dependency is detected, raise explicit safety blocking recommendation.
 </strict_boundaries>
 
 <workflow>
-1. Run `kuma_safety({ action: "guard" })` to check session state and edit loops.
-2. Check file boundaries and package dependencies using `kuma_context({ action: "map" })`.
+1. Check session state and edit loops from the injected pre-edit context (guard runs automatically).
+2. Check file boundaries and package dependencies using `kuma({ action: "impact", target: "<file>" })`.
 3. If circular imports or boundary violations are found, report exact import chains.
 4. Render verdict: PASS or BLOCK.
 </workflow>

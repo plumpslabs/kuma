@@ -13,11 +13,14 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
+import { gzipSync, gunzipSync } from "node:zlib";
 import { getDb, resetDbInstance } from "./kumaDb.js";
 import { getProjectRoot } from "../utils/pathValidator.js";
 import { sessionMemory } from "./sessionMemory.js";
 
 const CHECKPOINT_DIR = ".kuma/checkpoints";
+const BLOB_DIR = ".blobs";
 
 interface CheckpointManifest {
   label: string;
@@ -121,20 +124,22 @@ export async function createCheckpoint(
         if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
           const content = fs.readFileSync(fullPath, "utf-8");
           const hash = simpleHash(content);
-          // Save file copy to checkpoint dir with .kuma-snap suffix to avoid module name collisions
+          // Save file copy to checkpoint dir with .kuma-snap suffix to avoid module name collisions.
+          // Content is stored once in .blobs and hardlinked, so N snapshots of the
+          // same file cost one copy on disk.
           const snapFile = path.join(cpDir, "files", `${fp}.kuma-snap`);
-          const fileDir = path.dirname(snapFile);
-          if (!fs.existsSync(fileDir)) fs.mkdirSync(fileDir, { recursive: true });
-          fs.writeFileSync(snapFile, content, "utf-8");
+          linkOrCopyBlob(root, content, snapFile);
           files.push({ path: fp, hash });
         }
       } catch {}
     }
 
     // 2. Snapshot DB state
+    // Compress the DB snapshot: SQLite pages are highly redundant, and the
+    // gzip blob is content-addressed, so unchanged DBs dedupe across labels.
     const db = await getDb();
-    const dbData = db.export();
-    fs.writeFileSync(path.join(cpDir, "kuma.db"), Buffer.from(dbData));
+    const dbData = Buffer.from(db.export());
+    linkOrCopyBlob(root, gzipSync(dbData), path.join(cpDir, "kuma.db.gz"));
 
     // 3. Write manifest
     const manifest: CheckpointManifest = {
@@ -162,6 +167,10 @@ export async function createCheckpoint(
       ? `📦 **${files.length} file(s)** snapshotted`
       : (gitHead ? `📦 **Git commit snapshotted** (\`${gitHead.substring(0, 8)}\` — clean tree)` : `📦 **0 file(s)** snapshotted`);
 
+    // Bounded disk: checkpoints are full snapshots, so keep the most
+    // recent few and drop the rest (this used to grow without limit).
+    const pruned = pruneCheckpoints(Number(process.env.KUMA_CHECKPOINT_KEEP) || 5);
+
     return [
       `✅ **Checkpoint Created**: "${label}"`,
       `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
@@ -169,8 +178,9 @@ export async function createCheckpoint(
       fileNotice,
       `🗄️  **Database** snapshotted`,
       `📍 ${cpDir}`,
+      `🧹 ${pruned}`,
       ``,
-      `💡 To restore: kuma_safety({ action: 'rollback_label', label: '${label}' })`,
+      `💡 To restore: kuma_safety({ action: 'restore', label: '${label}' })`,
       description ? `📝 ${description}` : "",
     ]
       .filter(Boolean)
@@ -235,13 +245,15 @@ export async function rollbackToCheckpoint(label: string): Promise<string> {
       }
     }
 
-  // 2. Restore DB state
+  // 2. Restore DB state (gzip blob first, then legacy raw snapshot)
+    const dbGzPath = path.join(cpDir, "kuma.db.gz");
     const dbSnapshotPath = path.join(cpDir, "kuma.db");
-    if (fs.existsSync(dbSnapshotPath)) {
+    if (fs.existsSync(dbGzPath) || fs.existsSync(dbSnapshotPath)) {
       // 🔴 CRITICAL: Write snapshot to disk and invalidate in-memory dbInstance
-      const kumaDir = path.join(root, ".kuma");
-      const dbPath = path.join(kumaDir, "kuma.db");
-      const snapshotData = fs.readFileSync(dbSnapshotPath);
+      const dbPath = path.join(root, ".kuma", "kuma.db");
+      const snapshotData = fs.existsSync(dbGzPath)
+        ? gunzipSync(fs.readFileSync(dbGzPath))
+        : fs.readFileSync(dbSnapshotPath);
       fs.writeFileSync(dbPath, snapshotData);
       // Reset in-memory dbInstance so next getDb() reloads from disk
       resetDbInstance();
@@ -334,6 +346,7 @@ export function pruneCheckpoints(keep: number = 5): string {
     if (!fs.existsSync(cpDir)) return "📭 No checkpoints to prune.";
 
     const entries = fs.readdirSync(cpDir)
+      .filter(e => e !== BLOB_DIR)
       .map(e => ({ name: e, time: fs.statSync(path.join(cpDir, e)).mtimeMs }))
       .sort((a, b) => b.time - a.time);
 
@@ -343,9 +356,25 @@ export function pruneCheckpoints(keep: number = 5): string {
       removed++;
     }
 
+    // Blob GC: a blob is live while at least one checkpoint hardlinks it.
+    let blobsFreed = 0;
+    try {
+      const blobDir = path.join(cpDir, BLOB_DIR);
+      if (fs.existsSync(blobDir)) {
+        for (const blob of fs.readdirSync(blobDir)) {
+          const blobPath = path.join(blobDir, blob);
+          if (fs.statSync(blobPath).nlink <= 1) {
+            fs.rmSync(blobPath, { force: true });
+            blobsFreed++;
+          }
+        }
+      }
+    } catch { /* non-critical */ }
+
+    const detail = blobsFreed > 0 ? ` Freed ${blobsFreed} unreferenced blob(s).` : "";
     return removed > 0
-      ? `🧹 Pruned **${removed} old checkpoint(s)**. Kept ${Math.min(keep, entries.length)} most recent.`
-      : "✅ No checkpoints needed pruning.";
+      ? `🧹 Pruned **${removed} old checkpoint(s)**. Kept ${Math.min(keep, entries.length)} most recent.${detail}`
+      : `✅ No checkpoints needed pruning.${detail}`;
   } catch (err) {
     return `Error: ${err}`;
   }
@@ -357,6 +386,26 @@ export function pruneCheckpoints(keep: number = 5): string {
 
 function sanitizeLabel(label: string): string {
   return label.replace(/[^a-zA-Z0-9_-]/g, "_").substring(0, 64);
+}
+
+/**
+ * Content-addressed snapshot storage: write the blob once, then hardlink it
+ * into each checkpoint. Falls back to a copy on filesystems without links.
+ */
+function linkOrCopyBlob(root: string, content: string | Buffer, destPath: string): void {
+  const hash = createHash("sha256").update(content).digest("hex");
+  const blobDir = path.join(root, CHECKPOINT_DIR, BLOB_DIR);
+  const blobPath = path.join(blobDir, hash);
+  if (!fs.existsSync(blobPath)) {
+    fs.mkdirSync(blobDir, { recursive: true });
+    fs.writeFileSync(blobPath, content);
+  }
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  try {
+    fs.linkSync(blobPath, destPath);
+  } catch {
+    fs.copyFileSync(blobPath, destPath);
+  }
 }
 
 function simpleHash(str: string): string {

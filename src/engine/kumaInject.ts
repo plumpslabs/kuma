@@ -4,7 +4,7 @@
 // Injects "where is this file fragile and why is it written this
 // way" right BEFORE the agent touches it — via the Claude Code
 // PreToolUse hook (`kuma hook pre-edit`) and
-// `kuma_context({ action: "history" })`.
+// `kuma({ action: "recall" })`.
 //
 // Principles (Roadmap 3.2):
 //   - Code & markdown remain the source of truth; the DB is only a cache.

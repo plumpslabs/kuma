@@ -57,6 +57,12 @@ export async function maybeRunAutoCleanup(): Promise<string> {
       const { importMatchaReports } = await import("./kumaGotchas.js");
       await importMatchaReports();
     } catch {}
+    let cpSummary = "";
+    try {
+      const { pruneCheckpoints } = await import("./kumaCheckpoint.js");
+      const cpRes = pruneCheckpoints(Number(process.env.KUMA_CHECKPOINT_KEEP) || 5);
+      if (!cpRes.startsWith("✅")) cpSummary = ` · ${cpRes}`;
+    } catch {}
 
     let summary = gcResult.replace(/\n/g, " ").substring(0, 80);
     if (deprecateRes.deprecated > 0) {
@@ -65,7 +71,7 @@ export async function maybeRunAutoCleanup(): Promise<string> {
     if ((pruneRes.pruned || 0) > 0) {
       summary += ` (${pruneRes.pruned} gotcha(s) pruned)`;
     }
-    return `🧹 ${summary}`;
+    return `🧹 ${summary}${cpSummary}`;
   } catch {
     return "";
   }

@@ -125,5 +125,5 @@ fi
 echo ""
 echo "🎉 Kuma setup complete!"
 echo "• Rules & hooks: Active in target configuration files"
-echo "• MCP tools: kuma_context, kuma_memory, kuma_safety ready"
-echo "• Studio dashboard: run 'npx @plumpslabs/kuma studio' to visualize"
+echo "• MCP tools: kuma (recall/remember/impact), kuma_safety (checkpoint/restore) ready"
+

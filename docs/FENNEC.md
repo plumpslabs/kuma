@@ -9,14 +9,14 @@ does not cover.
 - Inspecting or querying a live database during debugging.
 - Running one-off migrations or data fixes.
 - Verifying DB state after a backend change.
-- Any task where kuma_context / kuma_memory are insufficient because the
+- Any task where kuma (recall / remember) are insufficient because the
   source of truth is the database, not the code.
 
 ## When NOT to use
 
 - Code navigation, impact analysis, gotchas, decisions -> use Kuma context/memory.
 - File edits or refactors -> use native tools + Kuma safety.
-- Tasks that only need repository structure -> kuma_context({ action: "map" }).
+- Tasks that only need repository structure -> kuma({ action: "impact", target: "project" }).
 
 ## Quick start
 

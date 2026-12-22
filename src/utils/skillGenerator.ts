@@ -8,33 +8,31 @@
 import type { AgentType } from "./agentDetector.js";
 
 // Shared bootstrap message — core actions only, super-lean.
-// XML delimiters (<kuma_rules>/<kuma_workflow>) are used like matcha's
-// <execution_filter>/<core_principles>: LLMs treat them as hard boundaries
-// between instruction and data, which measurably raises compliance.
+// XML delimiters are used like matcha's <execution_filter>: LLMs treat
+// them as hard boundaries between instruction and data.
 const CORE_ACTIONS = [
   "<kuma_obedience>",
-  "## 🔒 Obedience — honest model (issue #39)",
-  "- HARNESS-ENFORCED: MCP schema rejects unknown actions; hooks inject gotchas pre-edit; SessionStart serves the brief; dirty-flags patch the map.",
-  "- AGENT-EXPECTED (~70%): `kuma_context({ action: \"init\" })` first; record gotchas IMMEDIATELY; `kuma_safety({ action: \"verify\" })` after edits.",
-  "- FALLBACKS: init skipped → lazy brief; gotcha skipped → auto-gotcha on repeated failures; verify skipped → CI is the backstop.",
+  "- Automatic: brief at session start, gotcha/decision injection before edits, learning after edits.",
+  "- You: record gotchas immediately; run impact before touching shared/core modules; checkpoint before risky work.",
+  "- If a step is skipped, CI is the backstop — never assume something was verified.",
   "</kuma_obedience>",
   "",
   "<kuma_workflow>",
-  "🧠 **Before coding:** `kuma_context({ action: \"init\" })`",
-  "🗺️ **Monorepo map:** `kuma_context({ action: \"map\" })`",
-  "🏛️ **Subsystem clusters:** `kuma_context({ action: \"cluster\" })`",
-  "🦴 **File skeleton:** `kuma_context({ action: \"skeleton\", target: \"<file>\" })`",
-  "🔍 **Reuse helper:** `kuma_context({ action: \"reuse\", target: \"<intent>\" })`",
-  "🔬 **Unfamiliar code / blast radius:** `kuma_context({ action: \"research\", scope: \"<area>\" })` or `kuma_context({ action: \"impact\", target: \"<file>\" })`",
-  "🐛 **Found a bug/quirk:** `kuma_memory({ action: \"gotcha\" })` (IMMEDIATELY)",
-  "🧭 **Chose between options:** `kuma_memory({ action: \"decision\" })`",
-  "🔀 **Traced a flow:** `kuma_memory({ action: \"arch_flow\" })` (max 5 files)",
-  "🛡️ **Before risky work / after edits:** `kuma_safety({ action: \"guard\" | \"verify\" })`",
+  "V3 kernel: 2 tools, 5 actions.",
+  "",
+  "- `kuma({ action: \"recall\", query?, target? })` → past gotchas/decisions/research; file history when target is set",
+  "- `kuma({ action: \"remember\", kind: \"gotcha\"|\"decision\"|\"research\", content, ... })` → persist knowledge",
+  "- `kuma({ action: \"impact\", target })` → blast radius before touching shared code",
+  "- `kuma_safety({ action: \"checkpoint\", label })` → snapshot before risky work",
+  "- `kuma_safety({ action: \"restore\", label })` → roll back",
+  "",
+  "Automatic (no call): session brief, pre-edit gotcha injection, post-edit learning.",
+  "Record gotchas IMMEDIATELY. Skip what grep/glob answers faster.",
   "</kuma_workflow>",
 ].join("\n");
 
 const BOOTSTRAP = [
-  "Kuma MCP tools: kuma_context, kuma_memory, kuma_safety.",
+  "Kuma MCP tools: kuma, kuma_safety.",
   "Record what matters, skip what doesn't.",
   "",
   CORE_ACTIONS,
@@ -42,16 +40,15 @@ const BOOTSTRAP = [
   "📖 Full rules: `.kuma/init.md`",
 ].join("\n");
 
-// OpenCode-specific bootstrap — uses kuma_kuma_* prefix (client adds server name)
-const PREFIX_TOOLS = (s: string, prefix: string): string =>
-  s.split(prefix).join("kuma_" + prefix);
+// OpenCode namespaces MCP tools by server name: kuma → kuma_kuma.
+const OPENCODE_NAMES = (s: string): string =>
+  s.replaceAll("kuma_safety(", "kuma_kuma_safety(").replaceAll("kuma(", "kuma_kuma(");
 
 const BOOTSTRAP_OPENCODE = [
-  "Kuma MCP tools: kuma_kuma_context, kuma_kuma_memory, kuma_kuma_safety.",
+  "Kuma MCP tools (OpenCode namespacing): kuma_kuma, kuma_kuma_safety.",
   "Record what matters, skip what doesn't.",
   "",
-  ["kuma_context", "kuma_memory", "kuma_safety"]
-    .reduce((acc, tool) => PREFIX_TOOLS(acc, tool), CORE_ACTIONS),
+  OPENCODE_NAMES(CORE_ACTIONS),
   "",
   "📖 Full rules: `.kuma/init.md`",
 ].join("\n");
@@ -148,7 +145,7 @@ function generateAntigravityRule(): string {
     "If Matcha is active in this workspace:",
     "- **Matcha** governs engineering philosophy, intent discovery, reuse checks, and review gates.",
     "- **Kuma** governs blast radius calculation, monorepo workspace dependencies, known gotchas memory, architecture boundary guards, and scoped test verification.",
-    "- Workflow: Use Matcha to plan (Intent Discovery) → Use Kuma to inspect dependencies & blast radius (`kuma_context({ action: 'impact' })`) → Use Kuma to verify after edits (`kuma_safety({ action: 'verify' })`).",
+    "- Workflow: Use Matcha to plan (Intent Discovery) → Use Kuma to inspect dependencies & blast radius (`kuma({ action: 'impact' })`) → Use Kuma to verify after edits (`kuma_safety({ action: 'verify' })`).",
     "",
     "📖 Read `.kuma/init.md` for detailed rules.",
   ].join("\n");
@@ -230,7 +227,7 @@ function generateOpencodePlugin(): string {
     "          console.warn(",
     "            `\\n🐻 [Kuma Alert] Active gotchas found for ${targetPath}:\\n` +",
     '            gotchas.map((g) => `  ⚠️ ${g}`).join("\\n") +',
-    '            `\\n👉 Remember to record any new gotchas via kuma_memory({ action: "gotcha" })\\n`',
+    '            `\\n👉 Remember to record any new gotchas via kuma({ action: "remember", kind: "gotcha" })\\n`',
     "          );",
     "        }",
     "      }",
@@ -288,9 +285,9 @@ function generateClaudeSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check before risky ops",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check before risky ops",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
     "  • `.kuma/KNOWN_GOTCHAS.md` — gotchas · `.kuma/memories/decisions.md` — decisions (readable)",
   ].join("\n");
@@ -310,9 +307,9 @@ function generateCursorSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check before risky ops",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check before risky ops",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
     "  • `.kuma/KNOWN_GOTCHAS.md` — gotchas · `.kuma/memories/decisions.md` — decisions (readable)",
   ].join("\n");
@@ -333,9 +330,9 @@ function generateClineSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check before risky ops",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check before risky ops",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
   ].join("\n");
 }
@@ -416,8 +413,8 @@ function generateOpencodeSkill(): string {
     "---",
     "",
     "⚠️ **OpenCode platform note:** Tool names use `kuma_kuma_*` prefix",
-    "   (server name `kuma` + already-prefixed `kuma_context`).",
-    "   Example: `kuma_kuma_context({ action: \"init\" })`",
+    "   (server name `kuma` + already-prefixed `kuma`).",
+    "   Example: `kuma({ action: \"recall\" })`",
     "",
     BOOTSTRAP_OPENCODE,
     "",
@@ -436,9 +433,9 @@ function generateAiderSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
   ].join("\n");
 }
@@ -484,9 +481,9 @@ function generateCopilotSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
   ].join("\n");
 }
@@ -502,9 +499,9 @@ function generateQwenSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
   ].join("\n");
 }
@@ -539,9 +536,9 @@ function generateKiroSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
   ].join("\n");
 }
@@ -560,9 +557,9 @@ function generateOpenclawSkill(): string {
     BOOTSTRAP,
     "",
     "📖 **Usage:**",
-    "  • `kuma_context({ action: \"init\" })` — load project context (call first)",
-    "  • `kuma_safety({ action: \"guard\" })` — safety check",
-    "  • `kuma_safety({ action: \"verify\", scope: \"<area>\" })` — verify after edits",
+    "  • `kuma({ action: \"recall\" })` — load project context (call first)",
+    "  • `kuma({ action: \"impact\" })` — safety check",
+    "  • `kuma({ action: \"impact\", scope: \"<area>\" })` — verify after edits",
     "  • `.kuma/init.md` — full behavioral rules",
   ].join("\n");
 }

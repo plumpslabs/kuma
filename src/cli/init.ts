@@ -78,24 +78,26 @@ function configFilePath(type: ConfigType): string {
 
 /** Thin bootstrap snippet — lean 3-step default (guard/research/verify on-demand) */
 const BOOTSTRAP_LINES = [
-  "Kuma MCP tools: kuma_context, kuma_memory, kuma_safety.",
+  "Kuma MCP tools: kuma, kuma_safety.",
   "Record what matters, skip what doesn't.",
   "",
   "<kuma_obedience>",
-  "## 🔒 Obedience — honest model (issue #39)",
-  "- HARNESS-ENFORCED (no choice): MCP schema rejects unknown actions; hooks inject gotchas pre-edit (`kuma hook pre-edit`); SessionStart serves the brief; dirty-flags patch the map post-edit.",
-  "- AGENT-EXPECTED (best-effort ~70%): call `kuma_context({ action: \"init\" })` first; record gotchas IMMEDIATELY; `kuma_safety({ action: \"verify\" })` after edits.",
-  "- FALLBACKS: init skipped → lazy brief on first unfamiliar edit; gotcha skipped → auto-gotcha on repeated failures; verify skipped → CI is the backstop (never treat as verified).",
+  "- Automatic: brief at session start, gotcha/decision injection before edits, learning after edits.",
+  "- You: record gotchas immediately; run impact before touching shared/core modules; checkpoint before risky work.",
+  "- If a step is skipped, CI is the backstop — never assume something was verified.",
   "</kuma_obedience>",
   "",
   "<kuma_workflow>",
-  "🧠 **Before coding:** `kuma_context({ action: \"init\" })`",
-  "🗺️ **Monorepo map:** `kuma_context({ action: \"map\" })`",
-  "🔬 **Unfamiliar code / blast radius:** `kuma_context({ action: \"research\", scope: \"<area>\" })` or `kuma_context({ action: \"impact\", target: \"<file>\" })`",
-  "🐛 **Found a bug/quirk:** `kuma_memory({ action: \"gotcha\" })` (IMMEDIATELY)",
-  "🧭 **Chose between options:** `kuma_memory({ action: \"decision\" })`",
-  "🔀 **Traced a flow:** `kuma_memory({ action: \"arch_flow\" })` (max 5 files)",
-  "🛡️ **Before risky work / after edits:** `kuma_safety({ action: \"guard\" | \"verify\" })`",
+  "V3 kernel: 2 tools, 5 actions.",
+  "",
+  "- `kuma({ action: \"recall\", query?, target? })` → past gotchas/decisions/research; file history when target is set",
+  "- `kuma({ action: \"remember\", kind: \"gotcha\"|\"decision\"|\"research\", content, ... })` → persist knowledge",
+  "- `kuma({ action: \"impact\", target })` → blast radius before touching shared code",
+  "- `kuma_safety({ action: \"checkpoint\", label })` → snapshot before risky work",
+  "- `kuma_safety({ action: \"restore\", label })` → roll back",
+  "",
+  "Automatic (no call): session brief, pre-edit gotcha injection, post-edit learning.",
+  "Record gotchas IMMEDIATELY. Skip what grep/glob answers faster.",
   "</kuma_workflow>",
   "",
   "🪄 **Auto-inject (Claude Code):** gotcha/decision/history injected automatically before edits",
@@ -142,7 +144,7 @@ function windsurfRulesTemplate(): string {
     "",
     "Windsurf Cascade agent: Kuma MCP tools are installed.",
     "All behavioral rules are in `.kuma/init.md`.",
-    "**Before coding, call `kuma_context({ action: \"init\" })`** to load project context and session memory.",
+    "**Before coding, call `kuma({ action: \"recall\" })`** to load project context and session memory.",
     "Project knowledge persists across sessions (`.kuma/` — kuma.db + markdown layers).",
     "",
     "Also auto-detected as SKILL.md in `.windsurf/skills/` and `.agents/skills/`.",
@@ -185,27 +187,29 @@ function aiderTemplate(): string {
 /** OpenCode AGENTS.md section — supports kuma_kuma_* and kuma_* */
 function opencodeAgentsMdTemplate(): string {
   const opencodeLines = [
-    "Kuma MCP tools: kuma_kuma_context (or kuma_context), kuma_kuma_memory (or kuma_memory), kuma_kuma_safety (or kuma_safety).",
+    "Kuma MCP tools: kuma (or kuma), kuma (or kuma), kuma_safety (or kuma_safety).",
     "Record what matters, skip what doesn't.",
     "",
     "<kuma_obedience>",
-    "## 🔒 Obedience — honest model (issue #39)",
-    "- HARNESS-ENFORCED: MCP schema rejects unknown actions; hooks inject gotchas pre-edit; SessionStart serves the brief; dirty-flags patch the map.",
-    "- AGENT-EXPECTED (~70%): call `kuma_kuma_context({ action: \"init\" })` (or `kuma_context`) first; record gotchas IMMEDIATELY; verify after edits.",
-    "- FALLBACKS: init skipped → lazy brief; gotcha skipped → auto-gotcha on repeated failures; verify skipped → CI is the backstop.",
+    "- Automatic: brief at session start, gotcha/decision injection before edits, learning after edits.",
+    "- You: record gotchas immediately; run impact before touching shared/core modules; checkpoint before risky work.",
+    "- If a step is skipped, CI is the backstop — never assume something was verified.",
     "</kuma_obedience>",
     "",
     "<kuma_workflow>",
-    "🧠 **Before coding:** `kuma_kuma_context({ action: \"init\" })`",
-    "🗺️ **Monorepo map:** `kuma_kuma_context({ action: \"map\" })`",
-    "🔬 **Blast radius / impact:** `kuma_kuma_context({ action: \"impact\", target: \"<file>\" })` or `kuma_kuma_context({ action: \"research\", scope: \"<area>\" })`",
-    "🐛 **Found a bug/quirk:** `kuma_kuma_memory({ action: \"gotcha\" })` (IMMEDIATELY)",
-    "🧭 **Chose between options:** `kuma_kuma_memory({ action: \"decision\" })`",
-    "🔀 **Traced a flow:** `kuma_kuma_memory({ action: \"arch_flow\" })` (max 5 files)",
-    "🛡️ **Before risky work / after edits:** `kuma_kuma_safety({ action: \"guard\" | \"verify\" })`",
+    "V3 kernel: 2 tools, 5 actions.",
+    "",
+    "- `kuma({ action: \"recall\", query?, target? })` → past gotchas/decisions/research; file history when target is set",
+    "- `kuma({ action: \"remember\", kind: \"gotcha\"|\"decision\"|\"research\", content, ... })` → persist knowledge",
+    "- `kuma({ action: \"impact\", target })` → blast radius before touching shared code",
+    "- `kuma_safety({ action: \"checkpoint\", label })` → snapshot before risky work",
+    "- `kuma_safety({ action: \"restore\", label })` → roll back",
+    "",
+    "Automatic (no call): session brief, pre-edit gotcha injection, post-edit learning.",
+    "Record gotchas IMMEDIATELY. Skip what grep/glob answers faster.",
     "</kuma_workflow>",
     "",
-    "⚠️ **OpenCode note:** Depending on OpenCode MCP registration, tool names may be prefixed with server name (`kuma_kuma_*`) or bare (`kuma_*`). Both are valid.",
+    "⚠️ **OpenCode note:** Depending on OpenCode MCP registration, tool names may be prefixed with server name `kuma_kuma` and `kuma_kuma_safety` in OpenCode; `kuma` and `kuma_safety` elsewhere. Both are valid.",
     "",
     "### 🍵 Companion: Matcha & Kuma Harmony",
     "If Matcha is active: Matcha provides Intent Discovery (`.agents/plan/current.md`); Kuma provides blast radius, gotchas memory, and test verification.",
@@ -317,7 +321,7 @@ function codewhaleTemplate(): string {
 
 /**
  * Antigravity SKILL.md template — uses kuma_kuma_* prefix
- * (Antigravity is in .agents/ dir, same as OpenCode — server name kuma + already-prefixed kuma_context)
+ * (Antigravity is in .agents/ dir, same as OpenCode — server name kuma + already-prefixed kuma)
  */
 function antigravitySkillTemplate(): string {
   return [
@@ -360,7 +364,7 @@ function antigravityRuleTemplate(): string {
     "If Matcha is active in this workspace:",
     "- **Matcha** governs engineering philosophy, intent discovery, reuse checks, and review gates.",
     "- **Kuma** governs blast radius calculation, monorepo workspace dependencies, known gotchas memory, architecture boundary guards, and scoped test verification.",
-    "- Workflow: Use Matcha to plan (Intent Discovery) → Use Kuma to inspect dependencies & blast radius (`kuma_context({ action: 'impact' })`) → Use Kuma to verify after edits (`kuma_safety({ action: 'verify' })`).",
+    "- Workflow: Use Matcha to plan (Intent Discovery) → Use Kuma to inspect dependencies & blast radius (`kuma({ action: 'impact' })`) → Use Kuma to verify after edits (`kuma_safety({ action: 'verify' })`).",
     "",
     "📖 Rules: `.kuma/init.md`",
     "📂 Readable state: `.kuma/KNOWN_GOTCHAS.md` (gotchas) · `.kuma/memories/decisions.md` (decisions)",
@@ -375,13 +379,9 @@ function geminiTemplate(): string {
     "This workspace uses **Kuma MCP** for runtime safety, monorepo intelligence, blast radius calculation, and memory.",
     "",
     "<kuma_obedience>",
-    "## 🔒 Kuma MCP Safety & Memory (non-negotiable)",
-    "- **Session Start:** Call `kuma_context({ action: \"init\" })` before reading or editing code.",
-    "- **Monorepo / Blast Radius:** Call `kuma_context({ action: \"impact\", target: \"<file>\" })` or `kuma_context({ action: \"research\", scope: \"<area>\" })` before modifying unfamiliar code.",
-    "- **Gotchas:** Call `kuma_memory({ action: \"gotcha\", scope: \"<file>\", content: \"<description>\" })` IMMEDIATELY when any quirk/bug is discovered.",
-    "- **Decisions:** Call `kuma_memory({ action: \"decision\", title: \"...\", rationale: \"...\" })` when choosing between options.",
-    "- **Post-Edits:** Call `kuma_safety({ action: \"verify\" })` after modifying code to run affected package/unit tests.",
-    "- **Enforcement (honest model, issue #39):** schema + hooks enforce what they can; the rest is best-effort — see `.kuma/init.md` for mechanisms and fallbacks.",
+    "- Automatic: brief at session start, gotcha/decision injection before edits, learning after edits.",
+    "- You: record gotchas immediately; run impact before touching shared/core modules; checkpoint before risky work.",
+    "- If a step is skipped, CI is the backstop — never assume something was verified.",
     "</kuma_obedience>",
     "",
     "### 🍵 Matcha & Kuma Harmony",
@@ -460,7 +460,7 @@ function opencodePluginTemplate(): string {
     "    throw new Error(",
     "      `🐻 [Kuma] ${blocking.length} critical/high gotcha(s) for ${targetPath}:\\n` +",
     '      blocking.map((g) => `  🔴 ${g}`).join("\\n") +',
-    '      `\\nRead .kuma/KNOWN_GOTCHAS.md for workarounds, or run kuma_memory({ action: "gotcha" }) to list.`',
+    '      `\\nRead .kuma/KNOWN_GOTCHAS.md for workarounds, or run kuma({ action: "remember", kind: "gotcha" }) to list.`',
     "    );",
     "  }",
     "}",
@@ -473,7 +473,7 @@ function opencodePluginTemplate(): string {
     "    },",
     '    "file.edited": async (input) => {',
     '      const fp = input?.filePath || input?.path || (input?.file && input?.file.path) || "";',
-    '      if (fp) console.warn(`🐻 [Kuma] ${fp} edited — consider kuma_safety({ action: "verify", scope: "${fp}" })`);',
+    '      if (fp) console.warn(`🐻 [Kuma] ${fp} edited — consider kuma({ action: "impact", scope: "${fp}" })`);',
     "    },",
     '    "experimental.session.compacting": async (input, output) => {',
     "      try {",
@@ -495,7 +495,7 @@ function opencodePluginTemplate(): string {
     "    },",
     '    "file.edited": async (input) => {',
     '      const fp = input?.filePath || input?.path || (input?.file && input?.file.path) || "";',
-    '      if (fp) console.warn(`🐻 [Kuma] ${fp} edited — consider kuma_safety({ action: "verify", scope: "${fp}" })`);',
+    '      if (fp) console.warn(`🐻 [Kuma] ${fp} edited — consider kuma({ action: "impact", scope: "${fp}" })`);',
     "    },",
     '    "experimental.session.compacting": async (input, output) => {',
     "      try {",
@@ -597,52 +597,30 @@ export function generateInitMdContent(): string {
     "---",
     "",
     "> **Platform Tool Names:**",
-    "> • **OpenCode:** Use `kuma_kuma_*` prefix (e.g. `kuma_kuma_context({ action: \"init\" })`)",
-    "> • **Other platforms:** Use `kuma_*` directly (e.g. `kuma_context({ action: \"init\" })`)",
+    "> • **OpenCode:** OpenCode shows `kuma_kuma` (e.g. `kuma_kuma({ action: \"recall\" })`)",
+    "> • **Other platforms:** Use `kuma_*` directly (e.g. `kuma({ action: \"recall\" })`)",
     "",
     "---",
     "",
     "<kuma_obedience>",
-    "## 🔒 OBEDIENCE — honest model (issue #39)",
-    "",
-    "Rules are split by what actually guarantees them. A rule written as",
-    "mandatory but silently skippable is worse than an explicit best-effort —",
-    "so every rule below names its mechanism or its fallback.",
-    "",
-    "### HARNESS-ENFORCED (guaranteed by mechanism, zero agent choice)",
-    "",
-    "- **Unknown actions rejected** — enforced by the MCP schema (invalid action = error, not silence).",
-    "- **Pre-edit gotcha inject** — enforced by hooks: Claude `PreToolUse` (`kuma hook pre-edit`), OpenCode `tool.execute.before`, Cursor/Windsurf/Copilot/Codex native hooks from `kuma init`. Fallback if hooks missing: call `kuma_context({ action: \"history\", target: \"<file>\" })` before editing.",
-    "- **Session brief** — enforced by `SessionStart` hook (`kuma hook session-start`). Fallback if skipped: the brief lazy-loads on the first unfamiliar edit (history/research include it).",
-    "- **Post-edit map patch** — enforced by dirty-flags: the pre-edit hook marks files dirty, the next context call syncs + clears. Fallback: `kuma_context({ action: \"map\" })` rebuilds on demand.",
-    "",
-    "### AGENT-EXPECTED (best-effort, designed for ~70% compliance)",
-    "",
-    "1. **Call `kuma_context({ action: \"init\" })` at session start.** Nudged (non-blocking warning) on any other call first. Fallback if skipped: lazy brief on first unfamiliar edit.",
-    "2. **Record gotchas IMMEDIATELY** (`kuma_memory({ action: \"gotcha\" })`). Nudged by guard (`error-without-gotcha`). Fallback if skipped: auto-gotcha records after repeated verify failures; CI/evals catch the rest.",
-    "3. **Call `kuma_safety({ action: \"verify\" })` after edits.** Nudged post-edit by guard + hooks. Fallback if skipped: CI gate is the backstop — never treat skipped verify as verified.",
-    "4. **Record decisions/arch_flows/research_saves as you go.** No enforcement; value compounds with compliance. Fallback: grep/glob still work — memory is acceleration, not a gate.",
-    "5. If a Kuma call fails or returns an error, **re-read this file and retry** — do not silently continue.",
+    "- Automatic: brief at session start, gotcha/decision injection before edits, learning after edits.",
+    "- You: record gotchas immediately; run impact before touching shared/core modules; checkpoint before risky work.",
+    "- If a step is skipped, CI is the backstop — never assume something was verified.",
     "</kuma_obedience>",
     "",
     "---",
     "",
     "<kuma_workflow>",
-    "## SESSION WORKFLOW",
+    "V3 kernel: 2 tools, 5 actions.",
     "",
-    "### Core Actions (15)",
+    "- `kuma({ action: \"recall\", query?, target? })` → past gotchas/decisions/research; file history when target is set",
+    "- `kuma({ action: \"remember\", kind: \"gotcha\"|\"decision\"|\"research\", content, ... })` → persist knowledge",
+    "- `kuma({ action: \"impact\", target })` → blast radius before touching shared code",
+    "- `kuma_safety({ action: \"checkpoint\", label })` → snapshot before risky work",
+    "- `kuma_safety({ action: \"restore\", label })` → roll back",
     "",
-    "🧠 **Before coding:** `kuma_context({ action: \"init\" })`",
-    "🗺️ **Monorepo map:** `kuma_context({ action: \"map\" })`",
-    "🔬 **Blast radius / impact:** `kuma_context({ action: \"impact\", target: \"<file>\" })` or `kuma_context({ action: \"research\", scope: \"<area>\" })`",
-    "🕰️ **Why this file?** `kuma_context({ action: \"history\", target: \"<file>\" })`",
-    "🗂️ **Read a flow:** `kuma_context({ action: \"flow\", target: \"<domain>\" })`",
-    "🐛 **Found a bug/quirk:** `kuma_memory({ action: \"gotcha\" })` (IMMEDIATELY)",
-    "🧭 **Chose between options:** `kuma_memory({ action: \"decision\" })`",
-    "🔀 **Traced a flow:** `kuma_memory({ action: \"arch_flow\" })` (max 5 files)",
-    "💾 **Saved findings:** `kuma_memory({ action: \"research_save\" })` · 🔍 **Quick lookup:** `kuma_memory({ action: \"search\" })`",
-    "🛡️ **Before risky work / after edits:** `kuma_safety({ action: \"guard\" | \"verify\" })`",
-    "📸 **Rollback (one mechanism):** `kuma_safety({ action: \"checkpoint\", label: \"pre-x\" })` → `rollback_label` to restore",
+    "Automatic (no call): session brief, pre-edit gotcha injection, post-edit learning.",
+    "Record gotchas IMMEDIATELY. Skip what grep/glob answers faster.",
     "</kuma_workflow>",
     "",
     "### Recording Rules",
@@ -657,7 +635,7 @@ export function generateInitMdContent(): string {
     "",
     "**⚠️ gotcha format:**",
     "```",
-    "kuma_memory({ action: \"gotcha\", scope: \"<file_path>\", content: \"<description>\", status: \"medium\" })",
+    "kuma({ action: \"remember\", kind: \"gotcha\", scope: \"<file_path>\", content: \"<description>\", status: \"medium\" })",
     "```",
     "- `scope` — file path where the bug was found",
     "- `content` — bug description",
@@ -665,7 +643,7 @@ export function generateInitMdContent(): string {
     "",
     "**⚠️ arch_flow format:**",
     "```",
-    "kuma_memory({ action: \"arch_flow\", content: \"domain: <Name> | hops: <file1> → <file2> → <file3>\" })",
+    "kuma({ action: \"arch_flow\", content: \"domain: <Name> | hops: <file1> → <file2> → <file3>\" })",
     "```",
     "- MAX 5 files per flow — core business logic only",
     "- SKIP UI components, Controllers, Schemas, simple CRUD",
@@ -673,7 +651,7 @@ export function generateInitMdContent(): string {
     "",
     "**⚠️ decision format:**",
     "```",
-    "kuma_memory({ action: \"decision\", title: \"...\", context: \"...\", rationale: \"...\", outcome: \"...\" })",
+    "kuma({ action: \"remember\", kind: \"decision\", title: \"...\", context: \"...\", rationale: \"...\", outcome: \"...\" })",
     "```",
     "- Required: `title` and `rationale`",
     "",
@@ -686,9 +664,9 @@ export function generateInitMdContent(): string {
     "- **Kuma** governs blast radius calculation, monorepo workspace dependencies, known gotchas memory, architecture boundary guards, and scoped test verification.",
     "- **Workflow:**",
     "  1. Use Matcha's Intent Discovery (`.agents/plan/current.md`) to define Problem / Goals / Success Criteria.",
-    "  2. Use Kuma (`kuma_context({ action: \"map\" })` and `kuma_context({ action: \"impact\", target: \"...\" })`) to analyze blast radius and package dependents before modifying code.",
-    "  3. When encountering quirks or architectural boundaries, record immediately with `kuma_memory({ action: \"gotcha\" | \"decision\" })`.",
-    "  4. After changes, verify with `kuma_safety({ action: \"verify\" })` to run scoped tests.",
+    "  2. Use Kuma (`kuma({ action: \"impact\" })` and `kuma({ action: \"impact\", target: \"...\" })`) to analyze blast radius and package dependents before modifying code.",
+    "  3. When encountering quirks or architectural boundaries, record immediately with `kuma({ action: \"remember\", kind: \"gotcha\" | \"decision\" })`.",
+    "  4. After changes, verify with `kuma({ action: \"impact\" })` to run scoped tests.",
     "",
     "---",
     "",
@@ -703,7 +681,7 @@ export function generateInitMdContent(): string {
     "",
     "## 📋 Tool Reference",
     "",
-    "### kuma_context — Context & Research",
+    "### kuma — Context & Research",
     "",
     "| Action | Description |",
     "|--------|-------------|",
@@ -714,7 +692,7 @@ export function generateInitMdContent(): string {
     "| `history` | Why is this file written this way (cross-session trace) |",
     "| `flow` | Read a recorded architecture flow |",
     "",
-    "### kuma_memory — Knowledge Recording",
+    "### kuma — Knowledge Recording",
     "",
     "| Action | Description |",
     "|--------|-------------|",
@@ -744,11 +722,11 @@ export function generateInitMdContent(): string {
     "| File | Contents | Read via |",
     "|------|----------|----------|",
     "| `init.md` | This file — behavioral rules | read directly |",
-    "| `KNOWN_GOTCHAS.md` | Gotchas (human-readable) | `kuma_context({ action: \"history\" })` or read directly |",
-    "| `ARCHITECTURE_FLOW.md` | Recorded flows | `kuma_context({ action: \"flow\" })` or read directly |",
-    "| `memories/decisions.md` | Decision log (ADR-style) | `kuma_context({ action: \"history\" })` or read directly |",
-    "| `kuma.db` | SQLite graph (nodes, edges, research cache) | `kuma_memory({ action: \"search\" })` |",
-    "| `memory.json` | Session memory (internal) | `kuma_context({ action: \"init\" })` auto-restores |",
+    "| `KNOWN_GOTCHAS.md` | Gotchas (human-readable) | `kuma({ action: \"recall\" })` or read directly |",
+    "| `ARCHITECTURE_FLOW.md` | Recorded flows | `kuma({ action: \"recall\" })` or read directly |",
+    "| `memories/decisions.md` | Decision log (ADR-style) | `kuma({ action: \"recall\" })` or read directly |",
+    "| `kuma.db` | SQLite graph (nodes, edges, research cache) | `kuma({ action: \"recall\" })` |",
+    "| `memory.json` | Session memory (internal) | `kuma({ action: \"recall\" })` auto-restores |",
     "| `auto-gotcha.json` | Loop auto-capture state (internal) | — |",
     "",
     "> Rules of thumb: `gotcha`/`arch_flow`/`decision` are the WRITE paths; `init`/`history`/",
@@ -826,27 +804,29 @@ function handleOpencodeSecondary(root: string, results: InitResult[]): void {
     "description: Kuma MCP — safety toolkit for AI coding agents. Research, memory, and safety guard.",
     "---",
     "",
-    "Kuma MCP tools: kuma_kuma_context (or kuma_context), kuma_kuma_memory (or kuma_memory), kuma_kuma_safety (or kuma_safety).",
+    "Kuma MCP tools: kuma (or kuma), kuma (or kuma), kuma_safety (or kuma_safety).",
     "Record what matters, skip what doesn't.",
     "",
     "<kuma_obedience>",
-    "## 🔒 Obedience — honest model (issue #39)",
-    "- HARNESS-ENFORCED: MCP schema rejects unknown actions; hooks inject gotchas pre-edit; SessionStart serves the brief; dirty-flags patch the map.",
-    "- AGENT-EXPECTED (~70%): call `kuma_kuma_context({ action: \"init\" })` first; record gotchas IMMEDIATELY; verify after edits.",
-    "- FALLBACKS: init skipped → lazy brief; gotcha skipped → auto-gotcha on repeated failures; verify skipped → CI is the backstop.",
+    "- Automatic: brief at session start, gotcha/decision injection before edits, learning after edits.",
+    "- You: record gotchas immediately; run impact before touching shared/core modules; checkpoint before risky work.",
+    "- If a step is skipped, CI is the backstop — never assume something was verified.",
     "</kuma_obedience>",
     "",
     "<kuma_workflow>",
-    "🧠 **Before coding:** `kuma_kuma_context({ action: \"init\" })`",
-    "🗺️ **Monorepo map:** `kuma_kuma_context({ action: \"map\" })`",
-    "🔬 **Blast radius / impact:** `kuma_kuma_context({ action: \"impact\", target: \"<file>\" })` or `kuma_kuma_context({ action: \"research\", scope: \"<area>\" })`",
-    "🐛 **Found a bug/quirk:** `kuma_kuma_memory({ action: \"gotcha\" })` (IMMEDIATELY)",
-    "🧭 **Chose between options:** `kuma_kuma_memory({ action: \"decision\" })`",
-    "🔀 **Traced a flow:** `kuma_kuma_memory({ action: \"arch_flow\" })` (max 5 files)",
-    "🛡️ **Before risky work / after edits:** `kuma_kuma_safety({ action: \"guard\" | \"verify\" })`",
+    "V3 kernel: 2 tools, 5 actions.",
+    "",
+    "- `kuma({ action: \"recall\", query?, target? })` → past gotchas/decisions/research; file history when target is set",
+    "- `kuma({ action: \"remember\", kind: \"gotcha\"|\"decision\"|\"research\", content, ... })` → persist knowledge",
+    "- `kuma({ action: \"impact\", target })` → blast radius before touching shared code",
+    "- `kuma_safety({ action: \"checkpoint\", label })` → snapshot before risky work",
+    "- `kuma_safety({ action: \"restore\", label })` → roll back",
+    "",
+    "Automatic (no call): session brief, pre-edit gotcha injection, post-edit learning.",
+    "Record gotchas IMMEDIATELY. Skip what grep/glob answers faster.",
     "</kuma_workflow>",
     "",
-    "⚠️ **OpenCode note:** Tool names use `kuma_kuma_*` or `kuma_*` prefix depending on server registration.",
+    "⚠️ **OpenCode note:** OpenCode namespaces tools by server name: `kuma` becomes `kuma_kuma`, `kuma_safety` becomes `kuma_kuma_safety`.",
     "",
     "📖 Full rules: `.kuma/init.md`",
   ].join("\n");
@@ -1037,28 +1017,25 @@ function getCombinedAgentsMd(selectedTypes: Set<ConfigType>): string {
     "## SESSION WORKFLOW",
     "",
     "<kuma_obedience>",
-    "## 🔒 Obedience — honest model (issue #39)",
-    "- HARNESS-ENFORCED: MCP schema rejects unknown actions; hooks inject gotchas pre-edit; SessionStart serves the brief; dirty-flags patch the map.",
-    "- AGENT-EXPECTED (~70%): call `[kuma_]context({ action: \"init\" })` first; record gotchas IMMEDIATELY; verify after edits.",
-    "- FALLBACKS: init skipped → lazy brief; gotcha skipped → auto-gotcha on repeated failures; verify skipped → CI is the backstop.",
+    "- Automatic: brief at session start, gotcha/decision injection before edits, learning after edits.",
+    "- You: record gotchas immediately; run impact before touching shared/core modules; checkpoint before risky work.",
+    "- If a step is skipped, CI is the backstop — never assume something was verified.",
     "</kuma_obedience>",
     "",
     "<kuma_workflow>",
-    "### Core Actions (13)",
+    "V3 kernel: 2 tools, 5 actions.",
     "",
-    "🧠 **Before coding:** `[kuma_]context({ action: \"init\" })`",
-    "🔬 **Unfamiliar code:** `[kuma_]context({ action: \"research\", scope: \"<area>\" })`",
-    "🕰️ **Why this file?** `[kuma_]context({ action: \"history\", target: \"<file>\" })`",
-    "🗂️ **Read a flow:** `[kuma_]context({ action: \"flow\", target: \"<domain>\" })`",
-    "🐛 **Found a bug/quirk:** `[kuma_]memory({ action: \"gotcha\" })` (IMMEDIATELY)",
-    "🧭 **Chose between options:** `[kuma_]memory({ action: \"decision\" })`",
-    "🔀 **Traced a flow:** `[kuma_]memory({ action: \"arch_flow\" })` (max 5 files)",
-    "💾 **Saved findings:** `[kuma_]memory({ action: \"research_save\" })` · 🔍 **Quick lookup:** `[kuma_]memory({ action: \"search\" })`",
-    "🛡️ **Before risky work / after edits:** `[kuma_]safety({ action: \"guard\" | \"verify\" })`",
-    "📸 **Rollback:** `[kuma_]safety({ action: \"checkpoint\", label: \"pre-x\" })` → `rollback_label` to restore",
+    "- `kuma({ action: \"recall\", query?, target? })` → past gotchas/decisions/research; file history when target is set",
+    "- `kuma({ action: \"remember\", kind: \"gotcha\"|\"decision\"|\"research\", content, ... })` → persist knowledge",
+    "- `kuma({ action: \"impact\", target })` → blast radius before touching shared code",
+    "- `kuma_safety({ action: \"checkpoint\", label })` → snapshot before risky work",
+    "- `kuma_safety({ action: \"restore\", label })` → roll back",
+    "",
+    "Automatic (no call): session brief, pre-edit gotcha injection, post-edit learning.",
+    "Record gotchas IMMEDIATELY. Skip what grep/glob answers faster.",
     "</kuma_workflow>",
     "",
-    "Replace `[kuma_]` with the correct prefix for your platform (see below).",
+    "Some clients namespace MCP tools by server name (OpenCode: `kuma` → `kuma_kuma`). See below.",
     "",
     "---",
     "",
@@ -1070,16 +1047,15 @@ function getCombinedAgentsMd(selectedTypes: Set<ConfigType>): string {
       "### OpenCode",
       "",
       "OpenCode adds the MCP server name (`kuma`) as a prefix to tool names.",
-      "The server-registered names (kuma_context, kuma_memory, kuma_safety) become:",
+      "The server-registered names (kuma, kuma_safety) become:",
       "",
       "| Action | Call this |",
       "|--------|-----------|",
-      "| Init | `kuma_kuma_context({ action: \"init\" })` |",
-      "| Guard | `kuma_kuma_safety({ action: \"guard\" })` |",
-      "| Research | `kuma_kuma_context({ action: \"research\", scope: \"...\" })` |",
-      "| Save | `kuma_kuma_memory({ action: \"research_save\", ... })` |",
-      "| Verify | `kuma_kuma_safety({ action: \"verify\", ... })` |",
+      "| Recall | `kuma_kuma({ action: \"recall\", query: \"...\" })` |",
+      "| Remember | `kuma_kuma({ action: \"remember\", kind: \"gotcha\", ... })` |",
+      "| Impact | `kuma_kuma({ action: \"impact\", target: \"...\" })` |",
       "| Checkpoint | `kuma_kuma_safety({ action: \"checkpoint\", label: \"pre-x\" })` |",
+      "| Restore | `kuma_kuma_safety({ action: \"restore\", label: \"pre-x\" })` |",
       "",
       "📖 Skill: `.agents/skills/kuma/SKILL.md`",
       "",
@@ -1100,12 +1076,11 @@ function getCombinedAgentsMd(selectedTypes: Set<ConfigType>): string {
       "",
       "| Action | Call this |",
       "|--------|-----------|",
-      "| Init | `kuma_context({ action: \"init\" })` |",
-      "| Guard | `kuma_safety({ action: \"guard\" })` |",
-      "| Research | `kuma_context({ action: \"research\", scope: \"...\" })` |",
-      "| Save | `kuma_memory({ action: \"research_save\", ... })` |",
-      "| Verify | `kuma_safety({ action: \"verify\", ... })` |",
+      "| Recall | `kuma({ action: \"recall\", query: \"...\" })` |",
+      "| Remember | `kuma({ action: \"remember\", kind: \"gotcha\", ... })` |",
+      "| Impact | `kuma({ action: \"impact\", target: \"...\" })` |",
       "| Checkpoint | `kuma_safety({ action: \"checkpoint\", label: \"pre-x\" })` |",
+      "| Restore | `kuma_safety({ action: \"restore\", label: \"pre-x\" })` |",
       "",
       "---",
       "",
@@ -1200,7 +1175,7 @@ function handleGeminiMd(root: string, results: InitResult[]): void {
   try {
     if (fs.existsSync(geminiPath)) {
       const existing = fs.readFileSync(geminiPath, "utf-8");
-      if (existing.includes("Kuma MCP") || existing.includes("kuma_context")) {
+      if (existing.includes("Kuma MCP") || existing.includes("kuma")) {
         results.push({ type: "antigravity", filePath: "GEMINI.md", action: "skipped" });
         return;
       }
@@ -1235,7 +1210,7 @@ function handleWindsurfSecondary(root: string, results: InitResult[]): void {
   try {
     if (fs.existsSync(rulesPath)) {
       const existing = fs.readFileSync(rulesPath, "utf-8");
-      if (existing.includes("Kuma MCP") || existing.includes("kuma_context")) {
+      if (existing.includes("Kuma MCP") || existing.includes("kuma")) {
         results.push({ type: "windsurf", filePath: ".windsurfrules", action: "skipped" });
         return;
       }
@@ -1822,7 +1797,7 @@ function handleCursorGotchaRules(root: string, results: InitResult[]): void {
         g.description,
         "",
         "Check active gotchas before editing:",
-        "`kuma_context({ action: 'history', target: '<file>' })`",
+        "`kuma({ action: 'history', target: '<file>' })`",
         "",
       ].join("\n");
       fs.writeFileSync(path.join(rulesDir, `${slug}.mdc`), md, "utf-8");
@@ -1872,7 +1847,7 @@ export function runInit(options: InitOptions): InitResult[] {
             results.push({ type, filePath: relativePath, action: "skipped" });
           } else {
             const existingContent = fs.readFileSync(fullPath, "utf-8");
-            if (existingContent.includes("_Generated by Kuma MCP_")) {
+            if (existingContent.includes("Generated by Kuma MCP")) {
               results.push({ type, filePath: relativePath, action: "skipped" });
             } else {
               // Smart append: don't remove existing content
@@ -1906,7 +1881,7 @@ export function runInit(options: InitOptions): InitResult[] {
           }
           const existingContent = fs.readFileSync(fullPath, "utf-8");
 
-          if (existingContent.includes("_Generated by Kuma MCP_")) {
+          if (existingContent.includes("Generated by Kuma MCP")) {
             // Still run secondary file generation even if primary file is skipped
             if (type === "antigravity") {
               handleAntigravitySecondary(root, results);
@@ -1985,7 +1960,44 @@ export function runInit(options: InitOptions): InitResult[] {
     handleCodexHooks(root, results);
   }
 
+  // Idempotency backstop: older runs appended on every invocation, so a
+  // generated file could contain the same Kuma block N times. Keep the
+  // newest copy so `kuma init` converges instead of growing.
+  dedupeKumaFiles(root);
+
   return results;
+}
+
+/** Files Kuma fully or partly owns; safe places to collapse repeated blocks. */
+const KUMA_DEDUPE_FILES = [
+  "AGENTS.md",
+  "skills/kuma/SKILL.md",
+  ".agents/skills/kuma/SKILL.md",
+  ".opencode/skills/kuma/SKILL.md",
+  ".claude/skills/kuma/SKILL.md",
+  ".github/skills/kuma/SKILL.md",
+  ".windsurf/skills/kuma/SKILL.md",
+];
+
+function dedupeKumaFiles(root: string): number {
+  let fixed = 0;
+  for (const rel of KUMA_DEDUPE_FILES) {
+    const full = path.resolve(root, rel);
+    if (!fs.existsSync(full)) continue;
+    try {
+      const content = fs.readFileSync(full, "utf-8");
+      for (const marker of ["# Kuma MCP — Combined Agent Instructions", "---\nname: kuma-mcp"]) {
+        const first = content.indexOf(marker);
+        const last = content.lastIndexOf(marker);
+        if (first >= 0 && last > first) {
+          fs.writeFileSync(full, content.slice(0, first) + content.slice(last), "utf-8");
+          fixed++;
+          break;
+        }
+      }
+    } catch { /* non-critical */ }
+  }
+  return fixed;
 }
 
 // ============================================================

@@ -234,7 +234,7 @@ export async function getFreshDomainFlow(domain: string): Promise<string> {
   const hops = await getHopsForDomain(domain);
 
   if (!freshness && hops.length === 0) {
-    return `ℹ️ No arch_flow recorded for domain "${domain}".\nRecord one with kuma_memory({ action: 'arch_flow', content: 'domain: ${domain} | hops: a.ts → b.ts → c.ts' }).`;
+    return `ℹ️ No arch_flow recorded for domain "${domain}".\nRecord one with kuma({ action: 'remember', kind: 'research', content: 'domain: ${domain} | hops: a.ts → b.ts → c.ts' }).`;
   }
 
   const lines: string[] = [

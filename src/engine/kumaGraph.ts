@@ -980,7 +980,7 @@ export async function queryGraph(params: GraphQuery): Promise<string> {
       stmt.free();
 
       if (results.length === 0) {
-        return `🔍 **Graph Query** — No nodes found for "${query}".\n\nTry a different search term or use kuma_context({ action: 'research', scope: '<term>' }) to build graph context.`;
+        return `🔍 **Graph Query** — No nodes found for "${query}".\n\nTry a different search term or use kuma({ action: 'impact', scope: '<term>' }) to build graph context.`;
       }
 
       const lines: string[] = [
@@ -1002,7 +1002,7 @@ export async function queryGraph(params: GraphQuery): Promise<string> {
         lines.push(`${typeEmoji} **${r.name}** (${r.type})`);
         if (r.file_path) lines.push(`   📍 ${r.file_path}`);
       }
-      lines.push("", "💡 Use kuma_context({ action: 'research', scope: '<name>' }) to research a scope.");
+      lines.push("", "💡 Use kuma({ action: 'impact', scope: '<name>' }) to research a scope.");
       return lines.join("\n");
 
     } else if (type === "edges") {
@@ -1026,7 +1026,7 @@ export async function queryGraph(params: GraphQuery): Promise<string> {
       stmt.free();
 
       if (results.length === 0) {
-        return `🔍 **Graph Edges** — No connections found for node "${query}".\n\nTry kuma_context({ action: 'research', scope: '<term>' }) to build related graph nodes first.`;
+        return `🔍 **Graph Edges** — No connections found for node "${query}".\n\nTry kuma({ action: 'impact', scope: '<term>' }) to build related graph nodes first.`;
       }
 
       const lines: string[] = [
@@ -1051,7 +1051,7 @@ export async function queryGraph(params: GraphQuery): Promise<string> {
       // Find paths between two nodes (BFS, depth-limited)
       const parts = query.split("→").map((s) => s.trim());
       if (parts.length !== 2) {
-        return `⚠️ For path queries, use format: "sourceNodeID → targetNodeID"\nExample: kuma_context({ action: 'research', scope: 'login' }) → traces connections between nodes.`;
+        return `⚠️ For path queries, use format: "sourceNodeID → targetNodeID"\nExample: kuma({ action: 'impact', scope: 'login' }) → traces connections between nodes.`;
       }
 
       const [sourceId, targetId] = parts;
@@ -1714,7 +1714,7 @@ export async function traceFlow(entryPoint: string, maxDepth: number = 10): Prom
  */
 export function formatFlow(entryPoint: string, steps: FlowStep[]): string {
   if (steps.length === 0) {
-    return `🔍 No flow found for "${entryPoint}". Research the scope first with kuma_context({ action: 'research' }).`;
+    return `🔍 No flow found for "${entryPoint}". Research the scope first with kuma({ action: 'impact' }).`;
   }
 
   const lines: string[] = [

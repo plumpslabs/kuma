@@ -73,11 +73,10 @@ describe("Kuma v2.4.8 Architectural Improvements & Edge Cases", () => {
     expect(hash1).toBe(hash2);
   });
 
-  // 6. Studio loads feature_domain flows and auto-links gotchas
-  it("Studio and gotchas recognize both feature_domain and arch_flow nodes", async () => {
+  // 6. Flow cache serves recorded domain flows
+  it("flow cache serves recorded domain flows", async () => {
     const { recordDomainFlow } = await import("../src/engine/kumaGraph.js");
     const { getFreshDomainFlow } = await import("../src/engine/kumaFlowCache.js");
-    const { getDashboardData } = await import("../packages/ide/studio/src/db.js");
 
     const domainName = `email-to-ticket-test-${Date.now()}`;
     await recordDomainFlow({
@@ -93,9 +92,5 @@ describe("Kuma v2.4.8 Architectural Improvements & Edge Cases", () => {
     expect(flowStr).toContain(domainName);
     expect(flowStr).toContain("mailgun-webhook.route.ts");
 
-    const studioData = await getDashboardData();
-    expect(studioData.flows).toBeDefined();
-    const found = studioData.flows.find((f: any) => f.name === domainName);
-    expect(found).toBeDefined();
   });
 });

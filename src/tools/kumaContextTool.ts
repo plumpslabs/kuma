@@ -36,10 +36,14 @@ export async function handleContext(params: ContextParams): Promise<string> {
   let dirtySynced = 0;
   try {
     const { getDirtyFiles, clearDirty } = await import("../engine/cacheFreshness.js");
-    const { syncModifiedFiles } = await import("../engine/kumaCodeScanner.js");
-    dirtySynced = getDirtyFiles().length;
-    await syncModifiedFiles(30);
-    if (dirtySynced > 0) clearDirty();
+    // Only pay for a sync when the pre-edit hook actually flagged files.
+    const dirty = getDirtyFiles();
+    dirtySynced = dirty.length;
+    if (dirtySynced > 0) {
+      const { syncModifiedFiles } = await import("../engine/kumaCodeScanner.js");
+      await syncModifiedFiles(30);
+      clearDirty();
+    }
   } catch {
     // Non-blocking
   }
@@ -65,7 +69,7 @@ export async function handleContext(params: ContextParams): Promise<string> {
 async function handleSkeleton(params: ContextParams): Promise<string> {
   const target = params.target || params.scope;
   if (!target) {
-    return "Error: target file required for skeleton action. Example: kuma_context({ action: 'skeleton', target: 'src/engine/kumaGraph.ts' })";
+    return "Error: target file required. Example: kuma({ action: 'impact', target: 'src/engine/kumaGraph.ts' })";
   }
   sessionMemory.recordToolCall("kuma_context_skeleton", { target });
   const { generateFileSkeleton } = await import("../engine/astSkeletonEngine.js");
@@ -79,7 +83,7 @@ async function handleSkeleton(params: ContextParams): Promise<string> {
 async function handleReuse(params: ContextParams): Promise<string> {
   const query = params.target || params.scope || params.goal || "";
   if (!query) {
-    return "Error: query or intent required for reuse action. Example: kuma_context({ action: 'reuse', target: 'format date' })";
+    return "Error: query or intent required. Example: kuma({ action: 'recall', query: 'format date' })";
   }
   sessionMemory.recordToolCall("kuma_context_reuse", { query });
   const { findReusableSymbols } = await import("../engine/codeReuseEngine.js");
@@ -237,7 +241,7 @@ async function handleInit(_params: ContextParams): Promise<string> {
         lines.push(`  ${icon} [${g.severity}] ${g.filePath} — ${desc}`);
       }
       if (totalActiveCount > budgetedGotchas.length) {
-        lines.push(`  ℹ️ +${totalActiveCount - budgetedGotchas.length} more active gotchas in DB (query: kuma_memory({ action: 'gotcha' }))`);
+        lines.push(`  ℹ️ +${totalActiveCount - budgetedGotchas.length} more active gotchas in DB (query: kuma({ action: 'remember', kind: 'gotcha' }))`);
       }
       lines.push("");
     }
@@ -256,7 +260,7 @@ async function handleInit(_params: ContextParams): Promise<string> {
     if (rulesBlock) { lines.push(rulesBlock); lines.push(""); }
   } catch {}
 
-  lines.push("💡 Deeper: kuma_context({ action: 'history', target: '<file>' }) · Flow: kuma_context({ action: 'flow', target: '<domain>' }) · Map: kuma_context({ action: 'map' }) · Impact: kuma_context({ action: 'impact', target: '<file>' })");
+  lines.push("💡 Deeper: kuma({ action: 'recall', target: '<file>' }) · Impact: kuma({ action: 'impact', target: '<file>' }) · Checkpoint: kuma_safety({ action: 'checkpoint', label: '<label>' })");
   return lines.join("\n");
 }
 
@@ -421,7 +425,7 @@ async function handleResearch(params: ContextParams, dirtySynced = 0): Promise<s
 
   const newRecord = { scope, confidence: (record?.confidence as number) || 0.7, entryPoints: [], flow: [], dependencies: [], tests: [], riskAreas: [], decisions: [], contentHash: computeProjectHash(scope), validatedAt: new Date().toISOString() };
   await saveResearchCache(scope, JSON.stringify(newRecord), newRecord.contentHash, newRecord.confidence);
-  lines.push("📝 Research saved to cache. Call kuma_memory({ action: 'research_save' }) to save custom notes.");
+  lines.push("📝 Research saved to cache. Call kuma({ action: 'remember', kind: 'research' }) to save custom notes.");
   return lines.join("\n");
 }
 
@@ -432,7 +436,7 @@ async function handleResearch(params: ContextParams, dirtySynced = 0): Promise<s
 async function handleHistory(params: ContextParams): Promise<string> {
   const target = params.target || params.scope;
   sessionMemory.recordToolCall("kuma_context_history", { target });
-  if (!target) return "ℹ️ **kuma_context({ action: 'history' })** — requires a `target` (file path).\n\n  kuma_context({ action: 'history', target: 'src/services/auth.ts' })\n\nAnswers: *why is this file written this way?* — who changed it, when, why, active gotchas (fresh), and relevant decisions.";
+  if (!target) return "ℹ️ **kuma({ action: 'recall' })** — requires a `target` (file path).\n\n  kuma({ action: 'recall', target: 'src/services/auth.ts' })\n\nAnswers: *why is this file written this way?* — who changed it, when, why, active gotchas (fresh), and relevant decisions.";
   const lines: string[] = [`🕰️ **File History: ${target}**`, `━━━━━━━━━━━━━━━━━━━━━━━━━━━`, ""];
   try {
     const { getFileTrace, formatFileTrace, getFreshGotchasForFile, getDecisionsForFile } = await import("../engine/kumaInject.js");
@@ -542,7 +546,7 @@ async function handleHistory(params: ContextParams): Promise<string> {
 async function handleFlow(params: ContextParams): Promise<string> {
   const domain = params.target || params.scope;
   sessionMemory.recordToolCall("kuma_context_flow", { domain });
-  if (!domain) return "ℹ️ **kuma_context({ action: 'flow' })** — requires a `target` (domain name).\n\n  kuma_context({ action: 'flow', target: 'WhatsApp Omnichannel' })\n\nServes the domain flow from cache, re-deriving it from imports when stale (F13).";
+  if (!domain) return "ℹ️ **kuma({ action: 'recall' })** — requires a `target` (domain name).\n\n  kuma({ action: 'recall', target: 'WhatsApp Omnichannel' })\n\nServes the domain flow from cache, re-deriving it from imports when stale (F13).";
   const { getFreshDomainFlow } = await import("../engine/kumaFlowCache.js");
   return await getFreshDomainFlow(domain);
 }

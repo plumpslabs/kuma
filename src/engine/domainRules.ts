@@ -74,8 +74,9 @@ Catalog of fragile legacy contracts, edge cases, and unexpected framework quirks
 ## How to Add a Gotcha
 
 \`\`\`
-kuma_memory({
-  action: 'gotcha',
+kuma({
+  action: 'remember',
+  kind: 'gotcha',
   scope: 'auth_middleware',
   content: 'The auth middleware expects req.user after JWT decode. Missing middleware causes silent 500.',
   filePath: 'src/middleware/auth.ts'

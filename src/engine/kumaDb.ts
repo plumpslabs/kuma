@@ -59,6 +59,25 @@ export async function getDb(): Promise<SqlJsDatabase> {
   return initPromise;
 }
 
+/**
+ * V3 removed these stores from the schema. Existing DBs keep them forever
+ * unless dropped, so clean them on open. They have no readers or writers.
+ */
+const LEGACY_TABLES = [
+  "api_endpoints",
+  "blackboard_events",
+  "distilled_skills",
+  "experience_patterns",
+  "otel_config",
+  "portability_entries",
+];
+
+function dropLegacyTables(db: SqlJsDatabase): void {
+  for (const table of LEGACY_TABLES) {
+    try { db.exec(`DROP TABLE IF EXISTS ${table}`); } catch { /* non-critical */ }
+  }
+}
+
 async function initDb(): Promise<SqlJsDatabase> {
   const SQL = await initSqlJs();
   const kumaDir = getKumaDir();
@@ -82,6 +101,7 @@ async function initDb(): Promise<SqlJsDatabase> {
   db.run("PRAGMA journal_mode=WAL");
   db.run("PRAGMA synchronous=NORMAL");
   createSchema(db);
+  dropLegacyTables(db);
   saveDb(db);
   dbInstance = db;
   return db;
@@ -249,18 +269,6 @@ function createSchema(db: SqlJsDatabase): void {
   )`);
 
   // Learned patterns (Part 3 #3: Pattern Propagation)
-  db.run(`CREATE TABLE IF NOT EXISTS experience_patterns (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    antecedent_tool TEXT NOT NULL,
-    antecedent_hash TEXT NOT NULL,
-    consequent_tool TEXT NOT NULL,
-    confidence REAL DEFAULT 0.0,
-    count INTEGER DEFAULT 1,
-    avg_duration_ms INTEGER DEFAULT 0,
-    success_rate REAL DEFAULT 1.0,
-    last_seen_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
-    UNIQUE(antecedent_tool, antecedent_hash, consequent_tool)
-  )`);
 
   // Research cache
   db.run(`CREATE TABLE IF NOT EXISTS research_cache (
@@ -338,17 +346,6 @@ function createSchema(db: SqlJsDatabase): void {
   // ============================================================
   // Part 2 #5: API Contract Cache (API Explorer)
   // ============================================================
-  db.run(`CREATE TABLE IF NOT EXISTS api_endpoints (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    method TEXT NOT NULL,
-    path TEXT NOT NULL,
-    params TEXT DEFAULT '{}',
-    returns TEXT DEFAULT '{}',
-    auth TEXT,
-    handler_file TEXT,
-    created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
-    UNIQUE(method, path)
-  )`);
 
   // ============================================================
   // Part 3 #3: Pattern Registry (Pattern Propagation)
@@ -416,13 +413,6 @@ function createSchema(db: SqlJsDatabase): void {
   // ============================================================
   // Issue #11: OTel config, cost tracking, sync config
   // ============================================================
-  db.run(`CREATE TABLE IF NOT EXISTS otel_config (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    endpoint TEXT,
-    service_name TEXT DEFAULT 'kuma',
-    enabled INTEGER DEFAULT 0,
-    created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-  )`);
 
   db.run(`CREATE TABLE IF NOT EXISTS cost_tracking (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -453,27 +443,6 @@ function createSchema(db: SqlJsDatabase): void {
   // ============================================================
   // Memory layer tables (markdown files remain the readable source)
   // ============================================================
-
-  // ============================================================
-  // Issue #19: Blackboard Events table
-  // ============================================================
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS blackboard_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      type TEXT NOT NULL,
-      source TEXT NOT NULL,
-      topic TEXT NOT NULL,
-      payload TEXT NOT NULL DEFAULT '{}',
-      severity TEXT NOT NULL DEFAULT 'info'
-        CHECK(severity IN ('info','warning','critical')),
-      tags TEXT DEFAULT '[]',
-      created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-    );
-  `);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_bb_type ON blackboard_events(type)`);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_bb_topic ON blackboard_events(topic)`);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_bb_severity ON blackboard_events(severity)`);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_bb_created ON blackboard_events(created_at)`);
 
   // ============================================================
   // Issue #21: Known Gotchas table
@@ -591,34 +560,9 @@ function createSchema(db: SqlJsDatabase): void {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_traj_complexity ON trajectories(complexity)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_traj_created ON trajectories(created_at)`);
 
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS distilled_skills (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL UNIQUE,
-      description TEXT NOT NULL,
-      pattern TEXT NOT NULL,
-      parameters TEXT DEFAULT '[]',
-      success_count INTEGER DEFAULT 1,
-      avg_duration_ms INTEGER DEFAULT 0,
-      source_trajectory_id INTEGER,
-      last_used_at INTEGER,
-      created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-    );
-  `);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_skills_name ON distilled_skills(name)`);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_skills_used ON distilled_skills(last_used_at)`);
-
   // ============================================================
   // Part 5 #7: Portability tracking
   // ============================================================
-  db.run(`CREATE TABLE IF NOT EXISTS portability_entries (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    entry_type TEXT NOT NULL,
-    relative_path TEXT NOT NULL,
-    absolute_path TEXT,
-    status TEXT DEFAULT 'ok',
-    created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-  )`);
 
   // ============================================================
   // Fast Token Inverted Index (works in all SQLite/sql.js without FTS5)
@@ -670,8 +614,6 @@ function createSchema(db: SqlJsDatabase): void {
   db.run(`CREATE INDEX IF NOT EXISTS idx_experiences_tool ON experiences(tool_name)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_experiences_hash ON experiences(params_hash)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_experiences_created ON experiences(created_at)`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_patterns_antecedent ON experience_patterns(antecedent_tool)`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON experience_patterns(confidence DESC)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_research_scope ON research_cache(scope)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_research_updated ON research_cache(updated_at)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_change_log_session ON change_log(session_id)`);
@@ -681,7 +623,6 @@ function createSchema(db: SqlJsDatabase): void {
   db.run(`CREATE INDEX IF NOT EXISTS idx_todos_scope ON todos(scope)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_security_file ON security_findings(file_path)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_security_severity ON security_findings(severity)`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_api_path ON api_endpoints(path)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_context_notes_scope ON context_notes(scope)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_benchmarks_label ON benchmarks(label)`);
   db.run(`CREATE INDEX IF NOT EXISTS idx_file_summaries_path ON file_summaries(file_path)`);
@@ -964,7 +905,7 @@ export async function getBenchmarkDiff(labelA: string, labelB?: string): Promise
 // ============================================================
 // Decision log functions removed — table was dead (0 writers).
 // Decisions live in .kuma/memories/decisions.md + graph `decision`
-// nodes via kuma_memory({ action: "decision" }).
+// nodes via kuma({ action: "remember", kind: "decision" }).
 // ============================================================
 
 // ============================================================
@@ -1123,7 +1064,7 @@ export async function runDoctor(): Promise<string> {
     } catch { checks.push("**Database Integrity**: ❌ check failed"); }
 
     // 2. Schema health
-    const allTables = ["nodes", "edges", "sessions", "research_cache", "change_log", "safety_audit", "todos", "security_findings", "context_notes", "benchmarks", "file_summaries", "verifications", "tool_calls", "experiences", "experience_patterns", "patterns", "api_endpoints", "otel_config", "cost_tracking", "portability_entries", "blackboard_events", "known_gotchas", "trajectories", "distilled_skills"];
+    const allTables = ["nodes", "edges", "sessions", "research_cache", "change_log", "safety_audit", "todos", "security_findings", "context_notes", "benchmarks", "file_summaries", "verifications", "tool_calls", "experiences", "patterns", "cost_tracking", "known_gotchas", "trajectories"];
     let existing = 0;
     for (const t of allTables) {
       try {

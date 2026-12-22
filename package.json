@@ -1,7 +1,7 @@
 {
   "name": "@plumpslabs/kuma",
-  "version": "2.4.25",
-  "description": "Safety-first context & orchestration engine for AI coding agents. MCP server with mandatory research pipeline, knowledge graph, impact analysis, decision memory, and safety guard — works with any MCP client.",
+  "version": "3.0.0",
+  "description": "The memory that speaks at the right moment. Local, safety-first context for AI coding agents: pre-edit gotcha injection, decision memory, blast-radius impact analysis and checkpoint rollback — 2 tools, 5 actions, any MCP client.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -10,8 +10,6 @@
   },
   "files": [
     "dist/",
-    "packages/ide/studio/dist/",
-    "packages/ide/studio/public/",
     "plugin.json",
     "mcp_config.json",
     "install.sh",
@@ -25,22 +23,18 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm --no-splitting --clean --out-dir dist",
-    "build:studio": "cd packages/ide/studio && tsup src/index.ts --format esm --clean --out-dir dist",
-    "build:all": "npm run build && npm run build:studio",
+    "build:all": "npm run build",
     "dev": "tsup src/index.ts --format esm --watch --out-dir dist",
     "start": "node dist/index.js",
-    "studio": "node dist/index.js studio",
-    "studio:dev": "bun run packages/ide/studio/src/index.ts",
     "typecheck": "tsc --noEmit",
     "lint": "echo 'No linting configured'",
-    "prepublishOnly": "pnpm run build:all",
+    "prepublishOnly": "pnpm run build",
     "test": "NODE_OPTIONS=--experimental-vm-modules pnpm exec jest --runInBand"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.7.0",
     "fast-glob": "^3.3.2",
     "sql.js": "^1.14.1",
-    "typescript": "^5.9.3",
     "zod": "^3.24.0"
   },
   "optionalDependencies": {
@@ -54,12 +48,8 @@
     "jest-mock": "^30.4.1",
     "ts-jest": "^29.2.0",
     "ts-node": "^10.9.2",
-    "tsup": "^8.3.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sql.js"
-    ]
+    "tsup": "^8.3.0",
+    "typescript": "^5.9.3"
   },
   "engines": {
     "node": ">=18.0.0"

@@ -4,14 +4,7 @@ import { readFileSync } from "node:fs";
 import * as readline from "node:readline";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { registerAllTools } from "./manifest.js";
-import { sessionMemory } from "./engine/sessionMemory.js";
-import {
-  runInit,
-  formatInitResults,
-  ALL_CONFIG_TYPES,
-  type ConfigType,
-} from "./cli/init.js";
+import type { ConfigType } from "./cli/init.js";
 
 // ============================================================
 // KUMA — CLI Entry Point
@@ -33,7 +26,6 @@ Usage:
   npx @plumpslabs/kuma init --merge Append to existing files (default)
   npx @plumpslabs/kuma init --skip-existing Skip generation if file exists
   npx @plumpslabs/kuma init --claude --cursor  Generate specific files
-  npx @plumpslabs/kuma studio        Start Kuma Studio web dashboard (knowledge graph visualizer)
   npx @plumpslabs/kuma init --legacy  Bulk-onboard an existing (legacy) codebase
   npx @plumpslabs/kuma init --help  Show this help
   npx @plumpslabs/kuma hook pre-edit  Claude Code PreToolUse hook — inject gotcha/decision/history before edits
@@ -215,46 +207,6 @@ async function main(): Promise<void> {
     console.error("💡 Use `kuma stop --force` instead.");
     console.error("");
     process.exit(0);
-  }
-
-  // ============================================================
-  // GIT HOOK MODE (Issue #16): Silent no-op for git hooks
-  // Prevents git hook from hanging on `npx kuma --hook post-commit`
-  // ============================================================
-  // ============================================================
-  // CLI MODE: kuma studio — Start Kuma Studio dashboard
-  // ============================================================
-  if (args[0] === "studio") {
-    const { fileURLToPath } = await import("node:url");
-    const { dirname, join } = await import("node:path");
-    const { spawn } = await import("node:child_process");
-    const { existsSync } = await import("node:fs");
-
-    // Resolve studio dist path relative to this script's location
-    const distDir = dirname(fileURLToPath(import.meta.url));
-    const studioPath = join(distDir, "..", "packages", "ide", "studio", "dist", "index.js");
-
-    if (!existsSync(studioPath)) {
-      console.error(`[${SERVER_NAME}] Kuma Studio not found at ${studioPath}`);
-      console.error(`[${SERVER_NAME}] Make sure @plumpslabs/kuma is properly installed.`);
-      console.error(`[${SERVER_NAME}] Or run manually: cd packages/ide/studio && pnpm start`);
-      process.exit(1);
-    }
-
-    const studioArgs = args.slice(1); // --port, --dir, --help flags
-    const child = spawn("node", [studioPath, ...studioArgs], {
-      stdio: "inherit",
-      cwd: process.cwd(),
-    });
-
-    child.on("exit", (code) => process.exit(code ?? 1));
-    child.on("error", (err) => {
-      console.error(`[${SERVER_NAME}] Failed to start Kuma Studio: ${err.message}`);
-      process.exit(1);
-    });
-
-    // Wait for the child to finish
-    return;
   }
 
   // ============================================================
@@ -528,7 +480,7 @@ async function main(): Promise<void> {
           for (const g of gotchas) lines.push(`  [${g.severity}] ${g.filePath} — ${g.description.substring(0, 100)}`);
         }
       } catch {}
-      lines.push(`MUST: kuma_context({ action: "init" }) first; record gotchas immediately; verify after edits.`);
+      lines.push(`MUST: kuma({ action: "recall" }) first; record gotchas immediately; verify after edits.`);
       // Pre-computed briefs: serve the root brief inline when fresh (zero discovery walk).
       try {
         const { readBrief, briefFreshness } = await import("./engine/packageBriefs.js");
@@ -540,12 +492,12 @@ async function main(): Promise<void> {
           const brief = readBrief(firstPkg, 800);
           if (brief) lines.push("", "📚 [cached brief — read, don't re-discover]", brief);
         } else {
-          lines.push(`📚 No fresh brief (age: ${fresh.age}) — run kuma_context({ action: "map" }) once to pre-compute.`);
+          lines.push(`📚 No fresh brief (age: ${fresh.age}) — run kuma({ action: "impact" }) once to pre-compute.`);
         }
       } catch {}
       process.stdout.write(lines.join("\n"));
     } catch {
-      process.stdout.write("🐻 [Kuma session brief] unavailable — run kuma_context({ action: \"init\" }).");
+      process.stdout.write("🐻 [Kuma session brief] unavailable — run kuma({ action: \"recall\" }).");
     }
     process.exit(0);
   }
@@ -560,6 +512,8 @@ async function main(): Promise<void> {
       printHelp();
       process.exit(0);
     }
+
+    const { runInit, formatInitResults, ALL_CONFIG_TYPES } = await import("./cli/init.js");
 
     // ============================================================
     // LEGACY ONBOARDING MODE: kuma init --legacy
@@ -577,7 +531,7 @@ async function main(): Promise<void> {
       console.error("Select config files to generate. Press Ctrl+C to skip.");
       console.error("");
 
-      selectedTypes = await interactiveSelect();
+      selectedTypes = await interactiveSelect(ALL_CONFIG_TYPES);
 
       if (selectedTypes.length === 0) {
         console.error("\n⚠️ No files selected. Exiting.");
@@ -669,135 +623,76 @@ async function main(): Promise<void> {
   // MCP SERVER MODE (default)
   // ============================================================
 
+  const { sessionMemory } = await import("./engine/sessionMemory.js");
   sessionMemory.init({
     projectRoot: process.cwd(),
     startTime: Date.now(),
   });
 
-  // Auto-generate .kuma/init.md (behavioral rules) if missing
-  (async () => {
-    try {
-      const { generateInitMdContent } = await import("./cli/init.js");
-      const fs = await import("node:fs");
-      const path = await import("node:path");
-      const initMdPath = path.resolve(process.cwd(), ".kuma/init.md");
-      if (!fs.existsSync(initMdPath)) {
-        const kumaDir = path.dirname(initMdPath);
-        if (!fs.existsSync(kumaDir)) fs.mkdirSync(kumaDir, { recursive: true });
-        fs.writeFileSync(initMdPath, generateInitMdContent(), "utf-8");
-        console.error(`[${SERVER_NAME}] Auto-generated .kuma/init.md`);
-      }
-    } catch (err) {
-      console.error(`[${SERVER_NAME}] Failed to auto-generate .kuma/init.md: ${err}`);
+  // Restore the previous session state (cheap: one JSON read).
+  // Everything else is lazy: no graph build, no vector pre-warm, no file
+  // writes on startup. Set KUMA_WARMUP=1 to opt into the old eager path.
+  try {
+    const sessionInfo = sessionMemory.loadSession();
+    if (sessionInfo.hasPrevSession) {
+      console.error(`[${SERVER_NAME}] ✅ Restored session (${sessionInfo.toolCallCount} previous tool calls)`);
     }
-  })();
+  } catch { /* non-critical */ }
 
-  // Auto-detect AI agent and create its native skill file if missing
-  (async () => {
-    try {
-      const { detectAgent, getSkillPath, getAgentLabel } = await import("./utils/agentDetector.js");
-      const { generateSkill, getSecondaryFiles } = await import("./utils/skillGenerator.js");
-      const fs = await import("node:fs");
-      const path = await import("node:path");
+  // Opt-in project scaffolding. The server never mutates the user's
+  // project unless explicitly asked (`kuma init` or KUMA_AUTO_SETUP=1).
+  if (process.env.KUMA_AUTO_SETUP === "1") {
+    (async () => {
+      try {
+        const { generateInitMdContent } = await import("./cli/init.js");
+        const { detectAgent, getSkillPath, getAgentLabel } = await import("./utils/agentDetector.js");
+        const { generateSkill, getSecondaryFiles } = await import("./utils/skillGenerator.js");
+        const fs = await import("node:fs");
+        const path = await import("node:path");
 
-      const detection = detectAgent();
-      if (!detection.primary) {
-        console.error(`[${SERVER_NAME}] No AI agent detected — skipping auto-skill creation`);
-        return;
-      }
-
-      const agentType = detection.primary;
-      const skillPath = getSkillPath(agentType);
-      const fullPath = path.resolve(process.cwd(), skillPath);
-
-      // Skip if skill file already exists
-      if (fs.existsSync(fullPath)) {
-        console.error(`[${SERVER_NAME}] Skill exists for ${getAgentLabel(agentType)} — skipping`);
-        return;
-      }
-
-      // Create directory and write skill file
-      const dir = path.dirname(fullPath);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(fullPath, generateSkill(agentType), "utf-8");
-      console.error(`[${SERVER_NAME}] Auto-created ${skillPath} for ${getAgentLabel(agentType)}`);
-
-      // Create secondary files (e.g., mcp_config.json, settings.json)
-      const secondaryFiles = getSecondaryFiles(agentType);
-      for (const sf of secondaryFiles) {
-        const sfPath = path.resolve(process.cwd(), sf.path);
-        const sfDir = path.dirname(sfPath);
-        if (!fs.existsSync(sfPath)) {
-          if (!fs.existsSync(sfDir)) fs.mkdirSync(sfDir, { recursive: true });
-          fs.writeFileSync(sfPath, sf.content, "utf-8");
-          console.error(`[${SERVER_NAME}] Auto-created ${sf.path}`);
+        const initMdPath = path.resolve(process.cwd(), ".kuma/init.md");
+        if (!fs.existsSync(initMdPath)) {
+          fs.mkdirSync(path.dirname(initMdPath), { recursive: true });
+          fs.writeFileSync(initMdPath, generateInitMdContent(), "utf-8");
         }
+
+        const detection = detectAgent();
+        if (!detection.primary) return;
+        const agentType = detection.primary;
+        const fullPath = path.resolve(process.cwd(), getSkillPath(agentType));
+        if (!fs.existsSync(fullPath)) {
+          fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+          fs.writeFileSync(fullPath, generateSkill(agentType), "utf-8");
+          console.error(`[${SERVER_NAME}] Auto-created skill for ${getAgentLabel(agentType)}`);
+        }
+        for (const sf of getSecondaryFiles(agentType)) {
+          const sfPath = path.resolve(process.cwd(), sf.path);
+          if (!fs.existsSync(sfPath)) {
+            fs.mkdirSync(path.dirname(sfPath), { recursive: true });
+            fs.writeFileSync(sfPath, sf.content, "utf-8");
+          }
+        }
+      } catch (err) {
+        console.error(`[${SERVER_NAME}] Auto-setup failed: ${err}`);
       }
-    } catch (err) {
-      console.error(`[${SERVER_NAME}] Failed to auto-create skill file: ${err}`);
-    }
-  })();
+    })();
+  }
 
-  // COLD START BOOTSTRAP: Auto-run init sequence + restore session + populate graph
-  (async () => {
-    try {
-      console.error(`[${SERVER_NAME}] 🔄 Running cold start bootstrap...`);
-
-      // 1. Restore previous session state (load memory.json)
-      const sessionInfo = sessionMemory.loadSession();
-      if (sessionInfo.hasPrevSession) {
-        console.error(`[${SERVER_NAME}] ✅ Restored session (${sessionInfo.toolCallCount} previous tool calls)`);
-      }
-
-      // 2. Populate knowledge graph from session memory
+  // Opt-in warmup: pre-populate graph/search indexes in the background.
+  if (process.env.KUMA_WARMUP === "1") {
+    (async () => {
       try {
         const { buildFromSessionMemory } = await import("./engine/kumaGraph.js");
-        const edgeCount = await buildFromSessionMemory();
-        if (edgeCount > 0) {
-          console.error(`[${SERVER_NAME}] ✅ Graph auto-populated with ${edgeCount} entries from session memory`);
-        }
-      } catch (err) {
-        console.error(`[${SERVER_NAME}] ⚠️ Graph auto-population: ${err}`);
-      }
-
-      // 3. Create/update session record in DB
-      try {
-        const { getDb, saveDb } = await import("./engine/kumaDb.js");
-        const db = await getDb();
-        db.run(
-          `INSERT INTO sessions (started_at, goal, tool_calls) VALUES (?, ?, ?)`,
-          [Math.floor(Date.now() / 1000), sessionMemory.getSummary().currentGoal || "Session start", sessionInfo.toolCallCount],
-        );
-        saveDb(db);
-      } catch (err) {
-        console.error(`[${SERVER_NAME}] ⚠️ Session DB record: ${err}`);
-      }
-
-      // 5. Pre-warm search vector cache
-      try {
-        const { buildSearchVectors } = await import("./engine/kumaSearch.js");
-        const vectors = await buildSearchVectors();
-        if (vectors.length > 0) {
-          console.error(`[${SERVER_NAME}] ✅ Search vector cache pre-warmed (${vectors.length} documents)`);
-        }
-      } catch (err) {
-        console.error(`[${SERVER_NAME}] ⚠️ Search vector cache: ${err}`);
-      }
-
-      // 7. Pre-warm graph connectivity
-      try {
-        const { buildGraphConnectivity } = await import("./engine/kumaSearch.js");
+        await buildFromSessionMemory();
+        const { buildSearchVectors, buildGraphConnectivity } = await import("./engine/kumaSearch.js");
+        await buildSearchVectors();
         await buildGraphConnectivity();
-        console.error(`[${SERVER_NAME}] ✅ Graph connectivity index built`);
+        console.error(`[${SERVER_NAME}] ✅ Warmup complete`);
       } catch (err) {
-        console.error(`[${SERVER_NAME}] ⚠️ Graph connectivity: ${err}`);
+        console.error(`[${SERVER_NAME}] ⚠️ Warmup: ${err}`);
       }
-
-      console.error(`[${SERVER_NAME}] ✅ Cold start bootstrap complete`);
-    } catch (err) {
-      console.error(`[${SERVER_NAME}] ⚠️ Cold start bootstrap error: ${err}`);
-    }
-  })();
+    })();
+  }
 
   const server = new McpServer(
     {
@@ -815,6 +710,7 @@ async function main(): Promise<void> {
     },
   );
 
+  const { registerAllTools } = await import("./manifest.js");
   registerAllTools(server);
 
   const transport = new StdioServerTransport();
@@ -824,7 +720,7 @@ async function main(): Promise<void> {
     `[${SERVER_NAME}] Session started: ${new Date().toISOString()}`,
   );
   console.error(
-    `[${SERVER_NAME}] 🛡️ 3 coarse-grained tools: kuma_context, kuma_memory, kuma_safety — 13 core actions`,
+    `[${SERVER_NAME}] 🛡️ V3 kernel: kuma (recall/remember/impact) + kuma_safety (checkpoint/restore)`,
   );
 
   await server.connect(transport);
@@ -858,7 +754,7 @@ function readStdin(): Promise<string> {
   });
 }
 
-function interactiveSelect(): Promise<ConfigType[]> {
+function interactiveSelect(allTypes: ConfigType[]): Promise<ConfigType[]> {
   const labels = [
     { type: "claude" as ConfigType, label: "1) Claude Code (CLAUDE.md)" },
     {
@@ -918,7 +814,7 @@ function interactiveSelect(): Promise<ConfigType[]> {
         const input = answer.trim().toLowerCase();
 
         if (input === "all") {
-          resolve(ALL_CONFIG_TYPES);
+          resolve(allTypes);
           return;
         }
 

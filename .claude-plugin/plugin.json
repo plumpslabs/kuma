@@ -1,7 +1,7 @@
 {
   "name": "kuma",
-  "version": "2.4.4",
-  "description": "Safety-first context & orchestration engine for AI coding agents. Shadow memory, gotcha lifecycle, blast radius impact analysis, and test verification.",
+  "version": "3.0.0",
+  "description": "The memory that speaks at the right moment. Shadow memory, gotcha lifecycle and blast-radius impact analysis for AI coding agents. 2 tools, 5 actions.",
   "author": {
     "name": "plumpslabs",
     "url": "https://github.com/plumpslabs"

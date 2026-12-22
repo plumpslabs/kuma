@@ -13,9 +13,9 @@ describe("Impact & Blast Radius Analysis", () => {
   });
 
   it("identifies package ownership and downstream packages", async () => {
-    const result = await calculateBlastRadius("@kuma/studio");
+    const result = await calculateBlastRadius("@plumpslabs/kuma");
     expect(result.targetType).toBe("package");
-    expect(result.owningPackage?.name).toBe("@kuma/studio");
+    expect(result.owningPackage?.name).toBe("@plumpslabs/kuma");
   });
 
   it("flags critical files properly", async () => {

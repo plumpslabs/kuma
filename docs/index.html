@@ -290,7 +290,7 @@ pre code { background: none; border: none; padding: 0; color: inherit; font-size
   </div>
   <div class="hero-badge"><i data-lucide="shield-check" style="width:14px;height:14px"></i> v2.4.25 · Zero-Setup SQLite WASM · Monorepo Aware</div>
   <h1>The <span>Safety-First Context Engine</span> for AI Coding Agents</h1>
-  <p>Enforce pre-edit research, protect against legacy gotchas, analyze blast radius across monorepo packages, and prevent code regressions — in 3 coarse-grained MCP tools.</p>
+  <p>Enforce pre-edit research, protect against legacy gotchas, analyze blast radius across monorepo packages, and prevent code regressions — in 2 kernel MCP tools with 5 actions.</p>
   <div class="hero-actions">
     <a class="btn btn-amber" href="#quick-start"><i data-lucide="terminal" style="width:15px;height:15px"></i> Get Started in 30s</a>
     <a class="btn btn-ghost" href="#philosophy"><i data-lucide="book-open" style="width:15px;height:15px"></i> Core Philosophy</a>
@@ -322,7 +322,7 @@ pre code { background: none; border: none; padding: 0; color: inherit; font-size
     <section id="overview">
       <h2><span class="hash">#</span>Overview</h2>
       <p class="lead">Kuma is an autonomous <strong>safety-first context &amp; orchestration engine</strong> that runs as a zero-native-build MCP server alongside AI coding agents. Its job is simple: <strong>make sure agents understand what they are about to change before they change it.</strong></p>
-      <p>Instead of scattering 30+ micro-tools that confuse agents, Kuma exposes exactly <strong>3 coarse-grained tools</strong>: <code>kuma_context</code>, <code>kuma_memory</code>, and <code>kuma_safety</code>. Each tool executes deterministic multi-step internal pipelines backed by a pure WASM SQLite knowledge store.</p>
+      <p>Instead of scattering dozens of micro-tools that confuse agents, Kuma V3 exposes exactly <strong>2 kernel tools</strong>: <code>kuma</code> and <code>kuma_safety</code>, with 5 actions total. Hooks do the rest.</p>
       <div class="callout info">
         <div class="ico"><i data-lucide="sparkles" style="width:20px;height:20px"></i></div>
         <div><strong>The Surgeon Analogy:</strong> Your AI coding agent is the surgeon. Kuma is the pre-op checklist, the patient history, the X-ray, the sterilizer, and the post-op audit — all running deterministically with zero token waste.</div>
@@ -419,44 +419,29 @@ npx @plumpslabs/kuma init --all</code></pre>
 
     <!-- 3 Tools -->
     <section id="tools">
-      <h2><span class="hash">#</span>3 Coarse-Grained Tools</h2>
-      <p class="lead">Kuma keeps your agent's MCP tool palette lean and focused. All capabilities are grouped into 3 deterministic tools with high-signal actions:</p>
+      <h2><span class="hash">#</span>2 Kernel Tools, 5 Actions</h2>
+      <p class="lead">Kuma keeps your agent's MCP tool palette minimal: two tools, five actions. Everything else runs automatically in hooks or internally.</p>
 
-      <h3><i data-lucide="compass" style="width:18px;height:18px;color:var(--amber-400)"></i> 1. kuma_context — Context &amp; Topology</h3>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Action</th><th>Purpose</th><th>Pipeline Flow</th></tr></thead>
-        <tbody>
-          <tr><td><code>init</code></td><td>Project brief &amp; session restore</td><td>Loads git branch, workspace package summary, and top-5 budgeted fresh gotchas.</td></tr>
-          <tr><td><code>research</code></td><td>5-step research pipeline</td><td>Checks cache, scans codebase, executes graph queries, assesses blast radius risk.</td></tr>
-          <tr><td><code>history</code></td><td>Cross-session provenance</td><td>Answers "why is this file written this way" — change log, decisions, resolved quirks.</td></tr>
-          <tr><td><code>map</code></td><td>Repository workspace topology</td><td>Monorepo package map, internal package dependencies, and affected packages.</td></tr>
-          <tr><td><code>impact</code></td><td>Blast radius &amp; consumers</td><td>Identifies downstream consumers, related test files, and architectural risk scoring.</td></tr>
-          <tr><td><code>flow</code></td><td>Domain sequence flow</td><td>Reads sequence flows connecting entry points to middleware, handlers, and databases.</td></tr>
-        </tbody>
-      </table></div>
-
-      <h3><i data-lucide="bookmark" style="width:18px;height:18px;color:var(--amber-400)"></i> 2. kuma_memory — Knowledge Recording &amp; Lifecycle</h3>
+      <h3><i data-lucide="compass" style="width:18px;height:18px;color:var(--amber-400)"></i> 1. kuma — Memory &amp; Context</h3>
       <div class="table-wrap"><table>
         <thead><tr><th>Action</th><th>Purpose</th><th>Details</th></tr></thead>
         <tbody>
-          <tr><td><code>gotcha</code></td><td>Record or resolve quirks</td><td>Supports full lifecycle: <code>candidate</code>, <code>active</code>, <code>verified</code>, <code>resolved</code>, <code>deprecated</code>.</td></tr>
-          <tr><td><code>arch_flow</code></td><td>Record execution sequence</td><td>Domain execution flow (e.g. <code>route.ts → controller.ts → service.ts → db.ts</code>).</td></tr>
-          <tr><td><code>decision</code></td><td>ADR decision recording</td><td>Records architectural decision rationale, options evaluated, and chosen outcomes.</td></tr>
-          <tr><td><code>research_save</code></td><td>Save research findings</td><td>Stores structured research findings into <code>.kuma/research/</code> and SQLite cache.</td></tr>
-          <tr><td><code>search</code></td><td>Hybrid knowledge search</td><td>FTS5 full-text + graph traversal + session memory search.</td></tr>
+          <tr><td><code>recall</code></td><td>Look up memory</td><td>Gotchas, decisions and research; with <code>target</code>, a file's full history.</td></tr>
+          <tr><td><code>remember</code></td><td>Record knowledge</td><td><code>kind: gotcha | decision | research</code> with lifecycle (<code>active</code> → <code>resolved</code>).</td></tr>
+          <tr><td><code>impact</code></td><td>Blast radius</td><td>Consumers, affected tests, risk score and a recommended test command.</td></tr>
         </tbody>
       </table></div>
 
-      <h3><i data-lucide="shield-check" style="width:18px;height:18px;color:var(--amber-400)"></i> 3. kuma_safety — Verification &amp; Guardrails</h3>
+      <h3><i data-lucide="shield-check" style="width:18px;height:18px;color:var(--amber-400)"></i> 2. kuma_safety — Snapshots</h3>
       <div class="table-wrap"><table>
         <thead><tr><th>Action</th><th>Purpose</th><th>Details</th></tr></thead>
         <tbody>
-          <tr><td><code>guard</code></td><td>Anti-regression &amp; architecture check</td><td>Blocks circular dependencies, private package imports, and dangerous shell commands.</td></tr>
-          <tr><td><code>verify</code></td><td>Scoped monorepo verification</td><td>Auto-detects test runners (pnpm, npm, cargo, pytest, go) and runs tests on affected packages only.</td></tr>
-          <tr><td><code>checkpoint</code></td><td>Atomic snapshot</td><td>Creates a point-in-time file snapshot before major refactors.</td></tr>
-          <tr><td><code>rollback_label</code></td><td>Deterministic rollback</td><td>Restores files cleanly to a labeled snapshot if refactoring fails.</td></tr>
+          <tr><td><code>checkpoint</code></td><td>Snapshot</td><td>Files + knowledge DB before risky work; old snapshots pruned automatically.</td></tr>
+          <tr><td><code>restore</code></td><td>Rollback</td><td>Restores a labeled snapshot, or lists available labels.</td></tr>
         </tbody>
       </table></div>
+
+      <p class="lead">Automatic, no action needed: session brief, pre-edit gotcha injection, post-edit learning, post-commit map sync.</p>
     </section>
 
     <!-- Workspace -->
@@ -505,7 +490,7 @@ npx @plumpslabs/kuma init --all</code></pre>
           <div class="num">03</div>
           <div class="content">
             <h4>Resolved</h4>
-            <p>Marked fixed when verification passes after code modification, or when an agent resolves it via <code>kuma_memory({ action: "gotcha", status: "resolved" })</code>.</p>
+            <p>Marked fixed when verification passes after code modification, or when an agent resolves it via <code>kuma({ action: "remember", kind: "gotcha", status: "resolved" })</code>.</p>
           </div>
         </div>
         <div class="pipeline-step">
