@@ -2043,7 +2043,7 @@ export function formatInitResults(results: InitResult[]): string {
       + skipped + " skipped, " + errors + " errors",
     "",
     "\u{1F4A1} Rules are in `.kuma/init.md` — single source of truth for all tools.",
-    "\u{1F4A1} Call `kuma_init()` at session start to load project context.",
+    "\u{1F4A1} The session brief is injected automatically; call `kuma({ action: \"recall\" })` only when you need more.",
     "\u{1F4A1} Run again to generate additional config files anytime.",
   );
 
